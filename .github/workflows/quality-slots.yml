@@ -192,6 +192,12 @@ jobs:
             packages/shared/src/**/*.ts
             apps/web/src/viewmodels/portal-state.ts
             apps/web/worker/**/*.ts
+            games/homebound/src/sim/**/*.ts
+            games/homebound/src/content/**/*.ts
+            games/homebound/src/view/**/*.ts
+            games/homebound/src/audio/t0/feedback.ts
+            games/homebound/src/runtime/clock.ts
+            games/homebound/src/runtime/perf.ts
           exclude-globs: |
             **/*.test.ts
             **/*.d.ts

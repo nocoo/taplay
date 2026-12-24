@@ -14,6 +14,7 @@ ignorePatterns = [
   "**/*.yaml",
   "bun.lock",
   ".github/workflows/**",
+  "games/*/test/replays/**",
 ]
 
 [lint]

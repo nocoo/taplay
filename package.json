@@ -27,6 +27,8 @@
 		"deploy:worker": "bun --cwd apps/web deploy:worker",
 		"deploy:check": "bun --cwd apps/web deploy:check",
 		"verify:production": "bun scripts/verify-production.ts",
+		"bench:sim": "bun --cwd games/homebound bench:sim",
+		"bench:size": "bun --cwd games/homebound bench:size",
 		"lint": "bun lint --no-script --max-warnings=0",
 		"lint:fix": "bun lint --no-script --fix",
 		"format": "bun fmt --check --no-script",
