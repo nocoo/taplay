@@ -8,7 +8,7 @@ import {
 } from "../../content/tunables";
 import { FLAG, hasFlag, MODE } from "../config";
 import { EV, emitEvent } from "../events";
-import { bearingClock, elevationBand } from "../math";
+import { bearingClock, detCos, detSin, elevationBand } from "../math";
 import {
 	AI,
 	MIS_END_TICK,
@@ -19,9 +19,11 @@ import {
 } from "../world";
 import { isAttacking } from "./fighters-ai";
 
-const COS_FIRE_CONE = Math.cos(ENEMY_FIRE.coneDeg * DEG);
-const TAN_TAIL_AZ = Math.tan(ENEMY_FIRE.tailAzDeg * DEG);
-const TAN_TAIL_EL = Math.tan(ENEMY_FIRE.tailElDeg * DEG);
+const TAIL_AZ_RAD = ENEMY_FIRE.tailAzDeg * DEG;
+const TAIL_EL_RAD = ENEMY_FIRE.tailElDeg * DEG;
+const COS_FIRE_CONE = detCos(ENEMY_FIRE.coneDeg * DEG);
+const TAN_TAIL_AZ = detSin(TAIL_AZ_RAD) / detCos(TAIL_AZ_RAD);
+const TAN_TAIL_EL = detSin(TAIL_EL_RAD) / detCos(TAIL_EL_RAD);
 const FIRE_EVENT_TICKS = Math.max(
 	1,
 	Math.round(ENEMY_FIRE.fireEventSeconds * SIM_HZ),
@@ -95,10 +97,9 @@ function updateWoundSway(w: World): void {
 	}
 	const t = w.tick * DT;
 	const amp = ENEMY_FIRE.woundJitterMil * MIL;
-	g.swayAz[0] =
-		amp * (0.62 * Math.sin(t * 7.3) + 0.38 * Math.sin(t * 17.1 + 1.2));
+	g.swayAz[0] = amp * (0.62 * detSin(t * 7.3) + 0.38 * detSin(t * 17.1 + 1.2));
 	g.swayEl[0] =
-		amp * (0.62 * Math.cos(t * 6.7 + 0.5) + 0.38 * Math.sin(t * 15.9 + 2.4));
+		amp * (0.62 * detCos(t * 6.7 + 0.5) + 0.38 * detSin(t * 15.9 + 2.4));
 }
 
 export function updateEnemyFire(w: World): void {

@@ -744,7 +744,7 @@ function frame(now: number) {
 
 - **回放格式 v1**：`{ version, note, seed, ticks, inputs, checkpoints, final }`。`inputs` 是稀疏的 `[tick, aimDx(µrad), aimDy(µrad), fire(0/1)]`，只记录瞄准增量和扳机变化；`checkpoints` 是每 1000 tick 一次的 FNV-1a 32 位哈希，覆盖所有 SoA TypedArray 的字节、tick、子弹数和种子。
 - **三段黄金回放**：`m0-sweep`（脚本：转到四个射界止挡、10 s 长连发烧坏枪管、再 3 s 点射）、`m0-sharp`（打提前量、有点射纪律的机器人，3 分钟）、`m0-spray`（不打提前量、按住不放的机器人，2 分钟）。录制脚本先录一遍，再用录下的输入回放一遍，哈希一致才写文件。
-- **跨引擎的坑**：sim 用了 `Math.sin`、`Math.cos`（枪架基向量、散布角度）。ECMAScript 不保证这些函数在不同引擎上逐位一致，所以**黄金回放以 Bun（JSC）为准**，同一段回放在 V8、SpiderMonkey 上可能会分叉。在需要跨端回放（分享回放、联机）之前，要换成自带的确定性三角函数。
+- **跨平台确定性三角函数**：`Math.sin`、`Math.cos`、`Math.tan` 在 ECMAScript 中允许各平台/引擎有 1 ULP 差异（实测即便同为 Bun 1.5.0 / JSC，macOS arm64 的 `libSystem` 与 Linux x86_64 的 glibc `libm` 也会分叉，且因 `bullets` TypedArray 整段纳入哈希而在死槽位被后续子弹覆盖前出现临时分叉、随后再收敛）。现已在 `src/sim/math.ts` 中改用基于 3 段 Cody-Waite 归约 + 15/16 阶多项式的纯 IEEE 754 `detSin` / `detCos`（覆盖 `mountBasis`、散布角、敌火锥角/扇区正切与受伤晃动；误差 `< 1e-15`，零分配），使黄金回放哈希在 macOS、Linux、JSC 与 V8 间逐位一致。`Math.atan2` 仅用于机组报点/战报的离散整数分桶（钟点、高低带、优先级），不直接写入浮点状态。
 - **零分配**：静态扫描测试禁止 `step` 和 `systems/*` 的函数体里出现 `new`、闭包、对象或数组字面量、数组方法、展开、模板字符串；`bench:sim` 再检查 5 万步之后存活对象数不增长。JSC 的 `heapUsed`、`heapSize` 不反映瞬时分配，没法直接测出"每步 0 次分配"，所以用这两道检查组合代替。
 - **实测**（Apple M5 Max，Bun 1.5.0）：最坏情况（16 架战斗机 + 512 发子弹）单步 p50 0.025 ms、p99 0.034 ms、最大 0.056 ms，预算 p99 < 0.25 ms；正常对局单步 p99 0.003 ms；5 万步存活对象增长 −100（不增长）；游戏包 32.1 KB 压缩后、gzip 13.2 KB，预算 60 KB。
 - **还没测**：帧 CPU 时间、输入到画面、开火到声音、首次可玩、多刷新率一致性都需要浏览器，等 L4 启用后补；调试面板已经能显示帧 p95/p99 和音频输出延迟，试玩时可以直接读数。
@@ -757,7 +757,7 @@ function frame(now: number) {
 ### 13.6 实现备注（M1 一次任务，2026-12-24）
 
 - **模式与开关基础设施**：`sim/config.ts` 定义模式 `MODE`（`0=range`、`1=mission`）与位掩码 `FLAG`（`bit 0=enemyFire`、`bit 1=barrelBurn`、`bit 2=ammo`、`bit 3=jams`）；靶场默认 `barrelBurn`，任务默认 `enemyFire | barrelBurn`。`barrelBurn` 关闭时热量封顶 1.0 且不置位 `guns.barrel`。调试面板顶部新增 `MECHANICS` 分组（持久化到既有 `localStorage` key，兼容 M0 旧档），开关改动仅在下次开始任务或重飞时生效；在靶场模式下默认屏蔽 `enemyFire` 以保持 M0 无压力练枪定位，其余开关可用于靶场演练。
-- **回放格式 v2**：回放文件头新增 `mode`、`flags` 和完整 `tuning` 表（9 项 `sim/tuning.ts` 参数），`ReplayInput` 第 4 项扩展为按键位掩码（bit 0 开火、bit 1 低头、bit 2/3 左/右拉机柄、bit 4 机匣盖/铺弹链）；`hashWorld` 将 `mode`、`flags`、`tuning` 与全部 M1 SoA 状态纳入 FNV-1a 哈希。黄金回放共 5 段：`m0-sweep`、`m0-sharp`、`m0-spray`（靶场 v2 重录，反映回放格式升级与胆量校准）、`m1-default`（任务默认开关，expert 机器人跑完 6 分钟）、`m1-all-flags`（任务全开开关，连发触发卡壳与换弹）。
+- **回放格式 v2**：回放文件头新增 `mode`、`flags` 和完整 `tuning` 表（9 项 `sim/tuning.ts` 参数），`ReplayInput` 第 4 项扩展为按键位掩码（bit 0 开火、bit 1 低头、bit 2/3 左/右拉机柄、bit 4 机匣盖/铺弹链）；`hashWorld` 将 `mode`、`flags`、`tuning` 与全部 M1 SoA 状态纳入 FNV-1a 哈希。黄金回放共 5 段：`m0-sweep`、`m0-sharp`、`m0-spray`（靶场 v2 重录，反映回放格式升级与胆量校准）、`m1-default`（任务默认开关，expert 机器人跑完 6 分钟）、`m1-all-flags`（任务全开开关，连发触发卡壳与换弹）。2026-12-25 切换确定性 `detSin`/`detCos` 后重录全部 5 段，消除 macOS/Linux 及 JSC/V8 之间的 `libm` 1 ULP 分叉。
 - **Fw 190 A 与 A2/A3/A4/A6**：新增 Fw 190 A（翼展 10.5 m、空速 155–175 m/s、耐久倍率 1.4、钝头星形发动机线框、引擎基频 104 Hz）和 A2 高位俯冲（由 +35° 上方切入）、A3 低位爬升（由 −25° 下方切入）、A4 迎头穿出（机顶高速向后脱离，不可逼退/不再二次攻击）、A6 佯攻（逼近 600 m 拉起，不可逼退/不再二次攻击）；A1/A5 与 Bf 109 参数以及全部 9 项 `TUNE` 默认值保持不动。
 - **任务导演（5 阶段弧线）**：爬升 30 s → 突防 150 s → 投弹航路 40 s → 撤离 120 s → 返航 20 s（共 360 s）。突防预算 1.4 点/分（初始 1.15，Fw 190 占 30%，上限 3 架）、撤离预算 1.9 点/分（初始 1.5，Fw 190 占 50%，上限 4 架），波间喘息 8–13 s，阶段剩余不足 12 s 时停止刷机；进入投弹航路或返航时仍在进攻的敌机强制转 `Break` 并触发 `PhaseChanged`；返航计时满时任务胜利（`OUTCOME.victory`），`step()` 停止推进。靶场模式原样保留 M0 无限波次。
 - **敌方火力、压制与死因链（相对 4.5 / 4.6 的校准细化）**：

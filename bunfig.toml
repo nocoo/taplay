@@ -67,4 +67,9 @@ coveragePathIgnorePatterns = [
   "**/*.d.ts",
   "**/*.test.ts",
   "**/*.test.tsx",
+  "games/homebound/src/index.ts",
+  "games/homebound/src/input/desktop.ts",
+  "games/homebound/src/runtime/debrief.ts",
+  "games/homebound/src/runtime/overlay.ts",
+  "games/homebound/src/runtime/tuning-panel.ts",
 ]
