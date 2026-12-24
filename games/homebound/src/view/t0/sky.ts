@@ -85,6 +85,8 @@ export function createSkyView(
 	let height = 1;
 	let dpr = 1;
 	let lastNow = 0;
+	const solid: number[] = [];
+	const burnt = [0, 0];
 	const smoke = new Float64Array(CAPACITY.fighters * SMOKE_SAMPLES * 4);
 	const smokeHead = new Uint8Array(CAPACITY.fighters);
 	const smokeUid = new Int32Array(CAPACITY.fighters).fill(-1);
@@ -303,6 +305,8 @@ export function createSkyView(
 
 	function drawBarrels(s: Snapshot): void {
 		const thick = height * 0.035;
+		burnt[0] = thick * 0.6;
+		burnt[1] = thick * 0.35;
 		ctx.lineWidth = thick;
 		ctx.lineCap = "butt";
 		for (let g = 0; g < 2; g++) {
@@ -320,7 +324,7 @@ export function createSkyView(
 			ctx.stroke();
 			if (fx.flash[g] === 1) {
 				ctx.globalAlpha = 1;
-				ctx.setLineDash([]);
+				ctx.setLineDash(solid);
 				ctx.lineWidth = 1.5;
 				ctx.beginPath();
 				for (let k = 0; k < 6; k++) {
@@ -334,7 +338,7 @@ export function createSkyView(
 			}
 		}
 		ctx.globalAlpha = 1;
-		ctx.setLineDash([]);
+		ctx.setLineDash(solid);
 	}
 
 	function drawDebug(lines: readonly string[]): void {
