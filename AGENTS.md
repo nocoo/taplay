@@ -11,12 +11,19 @@
 - Game pipeline and no-regression contracts (T0 lo-fi -> T3, golden replays, bot playtests, perf budgets): `docs/playbook/0001-game-production-pipeline.md`.
 - Read the game's `docs/design/NNNN-<id>.md` before touching `games/<id>`; sim behavior changes must update the design doc and re-baseline replays in the same commit.
 
+## Game Package Pitfalls
+- `games/homebound` turns off `noUncheckedIndexedAccess` for its SoA typed-array code; the portal type-checks it only through `src/public-api.d.ts` (`types` export condition), kept in sync by `test/public-api.test.ts`.
+- `tsconfig.sim.json` type-checks `src/sim` + `src/content` without DOM libs; layering, host-API bans and hot-path allocation are enforced by `test/architecture.test.ts` and `test/zero-alloc.test.ts`.
+- Golden replay hashes are canonical under Bun/JSC (sim uses `Math.sin/cos`); replay JSON is excluded from `bun fmt`.
+
 ## Local Development & Verification
 - Enable repo hooks once after cloning: `git config core.hooksPath .githooks`
 - Dev server: `bun run dev`
 - Static & type checks: `bun run check` (`bun fmt --check --no-script`, `bun lint --no-script --max-warnings=0`, `bun run typecheck`)
 - Unit tests + coverage: `bun run test:coverage`
 - Build (Build Output v1): `bun run build`
+- Sim perf budget (worst-case step p99, retained-object growth): `bun run bench:sim`; game chunk size: `bun run bench:size`
+- Re-record golden replays (only with a documented sim change): `bun --cwd games/homebound replays:record`
 - Deploy dry-run: `bun run deploy:check`
 - Production health check: `bun run verify:production`
 
