@@ -23,7 +23,7 @@ const NO_VISUAL: readonly EventKindName[] = [
 const NO_AUDIO: readonly EventKindName[] = ["FighterAborted"];
 
 function everyEvent() {
-	const buf = createEventBuffer(16);
+	const buf = createEventBuffer(32);
 	for (const kind of EVENT_KINDS) {
 		emitEvent(buf, EV[kind], 10, 1, 1, 5, 6, 300, 0.5);
 	}
@@ -61,6 +61,8 @@ describe("feedback coverage (playbook C5)", () => {
 		expect(fx.shakePx).toBeGreaterThanOrEqual(4);
 		expect(fx.woundFlash).toBeGreaterThan(0);
 		expect(fx.callouts).toHaveLength(1);
+		expect(fx.jamAlertUntil[1]).toBeGreaterThan(1000);
+		expect(fx.beltAlertUntil[1]).toBeGreaterThan(1000);
 	});
 
 	test("audio handlers schedule sounds on the event's tick", () => {
@@ -79,6 +81,9 @@ describe("feedback coverage (playbook C5)", () => {
 			tailHit: () => calls.push("tail-hit"),
 			gunnerWounded: (wound) => calls.push(`wounded:${wound}`),
 			callout: () => calls.push("callout"),
+			gunJammed: (gun) => calls.push(`jam:${gun}`),
+			beltLow: (gun) => calls.push(`low:${gun}`),
+			beltEmpty: (gun) => calls.push(`empty:${gun}`),
 		};
 		dispatchAudioEvents(port, everyEvent());
 		expect(calls).toEqual([
@@ -94,6 +99,9 @@ describe("feedback coverage (playbook C5)", () => {
 			"tail-hit",
 			"wounded:1",
 			"callout",
+			"jam:1",
+			"low:1",
+			"empty:1",
 		]);
 	});
 });

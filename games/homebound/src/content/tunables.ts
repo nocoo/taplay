@@ -38,6 +38,24 @@ export const GUN = {
 	offsetX: 0.12,
 	barrelLength: 1.2,
 	recoilMil: 0.3,
+	beltCapacity: 565,
+	spareCans: 2,
+	spareCanRounds: 250,
+	beltLowThreshold: 50,
+	jamHeatStart: 0.85,
+	jamStressScale: 4,
+	jamThresholdRange: [0.6, 1.4] as readonly [number, number],
+} as const;
+
+export const COCKPIT = {
+	transitionSeconds: 0.25,
+	fireBufferSeconds: 0.05,
+	driftDegPerSec: 2,
+	driftIntervalSeconds: 0.5,
+	clearFeedSeconds: 0.8,
+	clearRupturedSeconds: 1.2,
+	feedBeltSeconds: 2.5,
+	chamberSeconds: 0.5,
 } as const;
 
 export const MOUNT = {

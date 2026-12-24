@@ -17,6 +17,8 @@ export interface ViewFx {
 	now: number;
 	readonly flash: Uint8Array;
 	readonly barrelStage: Uint8Array;
+	readonly jamAlertUntil: Float64Array;
+	readonly beltAlertUntil: Float64Array;
 	recoilMil: number;
 	kickAz: number;
 	kickEl: number;
@@ -104,6 +106,8 @@ export function createViewFx(): ViewFx {
 		now: 0,
 		flash: new Uint8Array(2),
 		barrelStage: new Uint8Array(2),
+		jamAlertUntil: new Float64Array(2).fill(-1e9),
+		beltAlertUntil: new Float64Array(2).fill(-1e9),
 		recoilMil: 0,
 		kickAz: 0,
 		kickEl: 0,

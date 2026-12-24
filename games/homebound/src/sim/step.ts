@@ -1,6 +1,7 @@
 import type { Command } from "./commands";
 import { MODE } from "./config";
 import { integrateBullets } from "./systems/ballistics";
+import { updateCockpit } from "./systems/cockpit";
 import { updateCrew } from "./systems/crew";
 import { resolveHits } from "./systems/damage";
 import { updateDirector } from "./systems/director";
@@ -14,6 +15,7 @@ export function step(w: World, cmd: Command): void {
 	if (w.mode === MODE.mission && w.mission[MIS_OUTCOME] !== OUTCOME.active) {
 		return;
 	}
+	updateCockpit(w, cmd);
 	updateMount(w, cmd);
 	integrateBullets(w);
 	updateGuns(w, cmd);

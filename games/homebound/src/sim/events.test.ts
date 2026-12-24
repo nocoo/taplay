@@ -71,7 +71,7 @@ describe("event ring buffer", () => {
 	});
 
 	test("decodes the remaining kinds", () => {
-		const buf = createEventBuffer(8);
+		const buf = createEventBuffer(12);
 		emitEvent(buf, EV.BulletHit, 1, 2, 3, 4, 5, 6, 0.8);
 		emitEvent(buf, EV.TraverseLimit, 2, 1, -1, 0, 0, 0, 0);
 		emitEvent(buf, EV.PhaseChanged, 3, 2, 0, 0, 0, 0, 0);
@@ -88,6 +88,9 @@ describe("event ring buffer", () => {
 			0,
 			0,
 		);
+		emitEvent(buf, EV.GunJammed, 7, 1, 2, 0, 0, 0, 0.9);
+		emitEvent(buf, EV.BeltLow, 8, 0, 49, 0, 0, 0, 0);
+		emitEvent(buf, EV.BeltEmpty, 9, 0, 0, 0, 0, 0, 0);
 		expect(readEvent(buf, 0)).toEqual({
 			kind: "BulletHit",
 			tick: 1,
@@ -137,6 +140,23 @@ describe("event ring buffer", () => {
 			clock: 6,
 			elevation: -1,
 			count: 2,
+		});
+		expect(readEvent(buf, 6)).toEqual({
+			kind: "GunJammed",
+			tick: 7,
+			gun: 1,
+			jam: 2,
+		});
+		expect(readEvent(buf, 7)).toEqual({
+			kind: "BeltLow",
+			tick: 8,
+			gun: 0,
+			remaining: 49,
+		});
+		expect(readEvent(buf, 8)).toEqual({
+			kind: "BeltEmpty",
+			tick: 9,
+			gun: 0,
 		});
 	});
 });

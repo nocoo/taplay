@@ -19,6 +19,9 @@ export interface AudioPort {
 	tailHit(when: number): void;
 	gunnerWounded(wound: number, when: number): void;
 	callout(when: number): void;
+	gunJammed(gun: number, when: number): void;
+	beltLow(gun: number, when: number): void;
+	beltEmpty(gun: number, when: number): void;
 }
 
 export type AudioHandler = (port: AudioPort, e: EventBuffer, i: number) => void;
@@ -44,6 +47,9 @@ export const AUDIO_T0_FEEDBACK: Readonly<
 	TailHit: (port, e, i) => port.tailHit(port.at(e.tick[i])),
 	GunnerWounded: (port, e, i) => port.gunnerWounded(e.a[i], port.at(e.tick[i])),
 	Callout: (port, e, i) => port.callout(port.at(e.tick[i])),
+	GunJammed: (port, e, i) => port.gunJammed(e.a[i], port.at(e.tick[i])),
+	BeltLow: (port, e, i) => port.beltLow(e.a[i], port.at(e.tick[i])),
+	BeltEmpty: (port, e, i) => port.beltEmpty(e.a[i], port.at(e.tick[i])),
 };
 
 export function dispatchAudioEvents(

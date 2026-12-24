@@ -222,6 +222,15 @@ export function createAudioT0(): AudioT0 {
 		callout(when) {
 			oneShot(g?.bank?.hit, 0.25, 0, when);
 		},
+		gunJammed(gun, when) {
+			oneShot(g?.bank?.thud, 0.75, gun === 0 ? -GUN_PAN : GUN_PAN, when);
+		},
+		beltLow(gun, when) {
+			oneShot(g?.bank?.hit, 0.45, gun === 0 ? -GUN_PAN : GUN_PAN, when);
+		},
+		beltEmpty(gun, when) {
+			oneShot(g?.bank?.hit, 0.65, gun === 0 ? -GUN_PAN : GUN_PAN, when);
+		},
 	};
 
 	return {

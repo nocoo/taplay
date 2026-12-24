@@ -12,6 +12,9 @@ export const EVENT_KINDS = [
 	"TailHit",
 	"GunnerWounded",
 	"Callout",
+	"GunJammed",
+	"BeltLow",
+	"BeltEmpty",
 ] as const;
 
 export type EventKindName = (typeof EVENT_KINDS)[number];
@@ -30,6 +33,9 @@ export const EV = {
 	TailHit: 10,
 	GunnerWounded: 11,
 	Callout: 12,
+	GunJammed: 13,
+	BeltLow: 14,
+	BeltEmpty: 15,
 } as const satisfies Record<EventKindName, number>;
 
 export const DESTROYED_BY_TOTAL = 4;
@@ -139,7 +145,10 @@ export type GameEvent =
 			clock: number;
 			elevation: number;
 			count: number;
-	  };
+	  }
+	| { kind: "GunJammed"; tick: number; gun: number; jam: number }
+	| { kind: "BeltLow"; tick: number; gun: number; remaining: number }
+	| { kind: "BeltEmpty"; tick: number; gun: number };
 
 export interface EventBuffer {
 	readonly capacity: number;
@@ -282,6 +291,12 @@ export function readEvent(buf: EventBuffer, n: number): GameEvent {
 				elevation: unpackElevation(buf.b[i]),
 				count: unpackCount(buf.b[i]),
 			};
+		case "GunJammed":
+			return { kind, tick, gun: buf.a[i], jam: buf.b[i] };
+		case "BeltLow":
+			return { kind, tick, gun: buf.a[i], remaining: buf.b[i] };
+		case "BeltEmpty":
+			return { kind, tick, gun: buf.a[i] };
 		default:
 			return { kind, tick, fighter: buf.a[i], x, y, z };
 	}

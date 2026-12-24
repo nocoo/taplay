@@ -55,12 +55,11 @@ export function updateMount(w: World, cmd: Command): void {
 	const m = w.mount;
 	m[MOUNT_PREV_AZ] = m[MOUNT_AZ];
 	m[MOUNT_PREV_EL] = m[MOUNT_EL];
-	const az = clamp(
-		m[MOUNT_AZ_TARGET] + cmd.aimDx * AIM_UNIT,
-		-AZ_LIMIT,
-		AZ_LIMIT,
-	);
-	const el = clamp(m[MOUNT_EL_TARGET] + cmd.aimDy * AIM_UNIT, EL_MIN, EL_MAX);
+	const inSky = w.gunner.viewBlend[0] === 0;
+	const dx = inSky ? cmd.aimDx * AIM_UNIT : 0;
+	const dy = inSky ? cmd.aimDy * AIM_UNIT : 0;
+	const az = clamp(m[MOUNT_AZ_TARGET] + dx, -AZ_LIMIT, AZ_LIMIT);
+	const el = clamp(m[MOUNT_EL_TARGET] + dy, EL_MIN, EL_MAX);
 	m[MOUNT_AZ_TARGET] = az;
 	m[MOUNT_EL_TARGET] = el;
 	noteLimit(w, 0, az >= AZ_LIMIT ? 1 : az <= -AZ_LIMIT ? -1 : 0);

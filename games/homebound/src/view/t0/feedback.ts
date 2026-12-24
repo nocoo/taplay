@@ -70,6 +70,15 @@ export const VIEW_T0_FEEDBACK: Readonly<
 			),
 		);
 	},
+	GunJammed: (fx, e, i) => {
+		fx.jamAlertUntil[e.a[i]] = fx.now + 900;
+	},
+	BeltLow: (fx, e, i) => {
+		fx.beltAlertUntil[e.a[i]] = fx.now + 700;
+	},
+	BeltEmpty: (fx, e, i) => {
+		fx.beltAlertUntil[e.a[i]] = fx.now + 900;
+	},
 };
 
 export function dispatchViewEvents(fx: ViewFx, events: EventBuffer): void {

@@ -8,12 +8,14 @@ import {
 } from "../content/tunables";
 import {
 	defaultFlagsForMode,
+	FLAG,
 	type GameMode,
+	hasFlag,
 	MODE,
 	sanitizeFlags,
 } from "./config";
 import { createEventBuffer, type EventBuffer } from "./events";
-import { createRngState, seedRng } from "./rng";
+import { createRngState, nextRange, RNG, seedRng } from "./rng";
 import { applySimTuning, createTuning, type SimTuning } from "./tuning";
 
 export const AI = {
@@ -61,6 +63,19 @@ export const WOUND = {
 	kia: 3,
 } as const;
 
+export const JAM = {
+	none: 0,
+	feed: 1,
+	ruptured: 2,
+} as const;
+
+export const RELOAD = {
+	none: 0,
+	feeding: 1,
+	needsClose: 2,
+	needsCharge: 3,
+} as const;
+
 export const CREW_COOLDOWN = 0;
 export const CREW_LAST_PHASE = 1;
 export const CREW_BOMBS_CALLED = 2;
@@ -77,6 +92,9 @@ export const STAT = {
 	waves: 8,
 	killsBf109: 9,
 	killsFw190: 10,
+	jams: 11,
+	jamsCleared: 12,
+	reloads: 13,
 } as const;
 
 export const HERMITE_STRIDE = 12;
@@ -87,6 +105,15 @@ export interface Guns {
 	shots: Uint32Array;
 	stage: Uint8Array;
 	barrel: Uint8Array;
+	belt: Uint16Array;
+	jam: Uint8Array;
+	jamStress: Float64Array;
+	jamThreshold: Float64Array;
+	coverOpen: Uint8Array;
+	reloadStep: Uint8Array;
+	jamProgress: Float64Array;
+	reloadProgress: Float64Array;
+	emptyWarned: Uint8Array;
 }
 
 export interface Bullets {
@@ -155,8 +182,16 @@ export interface Gunner {
 	swayAz: Float64Array;
 	swayEl: Float64Array;
 	viewBlend: Float64Array;
+	prevViewBlend: Float64Array;
+	driftAz: Float64Array;
+	driftEl: Float64Array;
+	driftTimer: Uint16Array;
 	wound: Uint8Array;
 	cracks: Uint8Array;
+	selectedGun: Uint8Array;
+	spareCans: Uint8Array;
+	prevActionR: Uint8Array;
+	fireBuffer: Uint8Array;
 }
 
 export interface Incidents {
@@ -223,7 +258,30 @@ export function createWorld(seed: number, config: WorldConfig = {}): World {
 		shots: new Uint32Array(2),
 		stage: new Uint8Array(2),
 		barrel: new Uint8Array(2),
+		belt: new Uint16Array(2).fill(GUN.beltCapacity),
+		jam: new Uint8Array(2),
+		jamStress: f64(2),
+		jamThreshold: f64(2),
+		coverOpen: new Uint8Array(2),
+		reloadStep: new Uint8Array(2),
+		jamProgress: f64(2),
+		reloadProgress: f64(2),
+		emptyWarned: new Uint8Array(2),
 	};
+	if (hasFlag(flags, FLAG.jams)) {
+		guns.jamThreshold[0] = nextRange(
+			rng,
+			RNG.jam,
+			GUN.jamThresholdRange[0],
+			GUN.jamThresholdRange[1],
+		);
+		guns.jamThreshold[1] = nextRange(
+			rng,
+			RNG.jam,
+			GUN.jamThresholdRange[0],
+			GUN.jamThresholdRange[1],
+		);
+	}
 	const bullets: Bullets = {
 		count: 0,
 		px: f64(nb),
@@ -288,8 +346,16 @@ export function createWorld(seed: number, config: WorldConfig = {}): World {
 		swayAz: f64(1),
 		swayEl: f64(1),
 		viewBlend: f64(1),
+		prevViewBlend: f64(1),
+		driftAz: f64(1),
+		driftEl: f64(1),
+		driftTimer: new Uint16Array(1),
 		wound: new Uint8Array(1),
 		cracks: new Uint8Array(1),
+		selectedGun: new Uint8Array(1),
+		spareCans: new Uint8Array(1).fill(GUN.spareCans),
+		prevActionR: new Uint8Array(1),
+		fireBuffer: new Uint8Array(1),
 	};
 	gunner.nextTailHit[0] = ENEMY_FIRE.tailHitStep;
 	const crew = new Int32Array(3);
@@ -315,7 +381,7 @@ export function createWorld(seed: number, config: WorldConfig = {}): World {
 	director[DIR_TIMER] = Math.round(DIRECTOR.firstBreatherSeconds * SIM_HZ);
 	const directorBudget = f64(1);
 	const mission = new Int32Array(4);
-	const stats = new Uint32Array(11);
+	const stats = new Uint32Array(14);
 	const tuning = createTuning();
 	if (config.tuning) applySimTuning(tuning, config.tuning);
 	const hashViews: Uint8Array[] = [];
