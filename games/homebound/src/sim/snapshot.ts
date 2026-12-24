@@ -11,10 +11,15 @@ export {
 export { clamp, lerp, mountBasis } from "./math";
 export {
 	AI,
+	MIS_END_TICK,
+	MIS_OUTCOME,
+	MIS_PHASE,
+	MIS_PHASE_TICK,
 	MOUNT_AZ,
 	MOUNT_EL,
 	MOUNT_PREV_AZ,
 	MOUNT_PREV_EL,
+	OUTCOME,
 	STAT,
 } from "./world";
 
@@ -43,6 +48,7 @@ export type Snapshot = ReadonlyState<
 		| "bullets"
 		| "fighters"
 		| "director"
+		| "mission"
 		| "stats"
 	>
 >;

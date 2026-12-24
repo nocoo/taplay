@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
 
-import { PATTERNS } from "../../content/patterns";
+import { FIGHTER_TYPE, FIGHTER_TYPES } from "../../content/fighters";
+import { PATTERN, PATTERNS } from "../../content/patterns";
 import { CAPACITY } from "../../content/tunables";
 import { AI, createWorld, type World } from "../world";
 import { spawnFighter, updateFighters } from "./fighters-ai";
@@ -87,5 +88,30 @@ describe("fighter AI", () => {
 		}
 		expect(spawnFighter(w, 0, 0, 1)).toBe(-1);
 		expect(new Set(w.fighters.uid).size).toBe(CAPACITY.fighters);
+	});
+
+	test("Fw 190 and patterns A2, A3, A4, A6 fly valid trajectories", () => {
+		expect(FIGHTER_TYPES[FIGHTER_TYPE.fw190]!.durability).toBe(1.4);
+		const runs = new Map<
+			number,
+			{ startY: number; startZ: number; states: number[]; maxStep: number }
+		>();
+		for (const p of [PATTERN.a2, PATTERN.a3, PATTERN.a4, PATTERN.a6]) {
+			const w = createWorld(30 + p);
+			const slot = spawnFighter(w, FIGHTER_TYPE.fw190, p, 1);
+			const startY = w.fighters.py[slot]!;
+			const startZ = w.fighters.pz[slot]!;
+			const { states, maxStep } = fly(w, slot, 120 * 120);
+			expect(states).toContain(AI.break);
+			expect(states).toContain(AI.leave);
+			expect(w.fighters.alive[slot]).toBe(0);
+			expect(maxStep).toBeLessThan(2.5);
+			runs.set(p, { startY, startZ, states, maxStep });
+		}
+		expect(runs.get(PATTERN.a2)!.startY).toBeGreaterThan(400);
+		expect(runs.get(PATTERN.a3)!.startY).toBeLessThan(-350);
+		expect(runs.get(PATTERN.a4)!.startZ).toBeLessThan(120);
+		expect(runs.get(PATTERN.a4)!.states).not.toContain(AI.reattack);
+		expect(runs.get(PATTERN.a6)!.states).not.toContain(AI.reattack);
 	});
 });

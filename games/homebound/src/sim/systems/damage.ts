@@ -1,4 +1,9 @@
-import { FIGHTER_TYPES, ZONE, ZONE_COUNT } from "../../content/fighters";
+import {
+	FIGHTER_TYPE,
+	FIGHTER_TYPES,
+	ZONE,
+	ZONE_COUNT,
+} from "../../content/fighters";
 import { CAPACITY, GUN, NERVE } from "../../content/tunables";
 import { DESTROYED_BY_TOTAL, EV, emitEvent } from "../events";
 import { TUNE } from "../tuning";
@@ -79,6 +84,8 @@ function destroy(w: World, i: number, cause: number): void {
 		0,
 	);
 	w.stats[STAT.kills]++;
+	if (f.type[i] === FIGHTER_TYPE.fw190) w.stats[STAT.killsFw190]++;
+	else w.stats[STAT.killsBf109]++;
 }
 
 function applyHit(

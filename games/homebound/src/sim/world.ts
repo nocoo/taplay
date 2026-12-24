@@ -37,6 +37,17 @@ export const DIR_NEXT_UID = 4;
 export const PHASE_BREATHER = 0;
 export const PHASE_WAVE = 1;
 
+export const OUTCOME = {
+	active: 0,
+	victory: 1,
+	kia: 2,
+} as const;
+
+export const MIS_PHASE = 0;
+export const MIS_PHASE_TICK = 1;
+export const MIS_OUTCOME = 2;
+export const MIS_END_TICK = 3;
+
 export const STAT = {
 	shots: 0,
 	tracers: 1,
@@ -47,6 +58,8 @@ export const STAT = {
 	spawned: 6,
 	nearMisses: 7,
 	waves: 8,
+	killsBf109: 9,
+	killsFw190: 10,
 } as const;
 
 export const HERMITE_STRIDE = 12;
@@ -128,6 +141,8 @@ export interface World {
 	readonly bullets: Bullets;
 	readonly fighters: Fighters;
 	readonly director: Int32Array;
+	readonly directorBudget: Float64Array;
+	readonly mission: Int32Array;
 	readonly stats: Uint32Array;
 	readonly tuning: Float64Array;
 	readonly events: EventBuffer;
@@ -208,12 +223,23 @@ export function createWorld(seed: number, config: WorldConfig = {}): World {
 	const mountLimit = new Int8Array(2);
 	const director = new Int32Array(5);
 	director[DIR_TIMER] = Math.round(DIRECTOR.firstBreatherSeconds * SIM_HZ);
-	const stats = new Uint32Array(9);
+	const directorBudget = f64(1);
+	const mission = new Int32Array(4);
+	const stats = new Uint32Array(11);
 	const tuning = createTuning();
 	if (config.tuning) applySimTuning(tuning, config.tuning);
 	const hashViews: Uint8Array[] = [];
 	for (const group of [
-		{ rng, mount, mountLimit, director, stats, tuning },
+		{
+			rng,
+			mount,
+			mountLimit,
+			director,
+			directorBudget,
+			mission,
+			stats,
+			tuning,
+		},
 		guns,
 		bullets,
 		fighters,
@@ -238,6 +264,8 @@ export function createWorld(seed: number, config: WorldConfig = {}): World {
 		bullets,
 		fighters,
 		director,
+		directorBudget,
+		mission,
 		stats,
 		tuning,
 		events: createEventBuffer(CAPACITY.events),

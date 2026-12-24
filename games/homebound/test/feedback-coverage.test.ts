@@ -15,7 +15,7 @@ import {
 import { dispatchViewEvents, VIEW_T0_FEEDBACK } from "../src/view/t0/feedback";
 import { createViewFx } from "../src/view/t0/fx";
 
-const NO_VISUAL: readonly EventKindName[] = ["FighterAborted"];
+const NO_VISUAL: readonly EventKindName[] = ["FighterAborted", "PhaseChanged"];
 const NO_AUDIO: readonly EventKindName[] = ["FighterAborted"];
 
 function everyEvent() {
@@ -65,6 +65,7 @@ describe("feedback coverage (playbook C5)", () => {
 			explosion: () => calls.push("boom"),
 			gunTimbre: (gun, stage) => calls.push(`timbre:${gun}:${stage}`),
 			traverseStop: () => calls.push("stop"),
+			phaseChanged: (phase) => calls.push(`phase:${phase}`),
 		};
 		dispatchAudioEvents(port, everyEvent());
 		expect(calls).toEqual([
@@ -74,6 +75,7 @@ describe("feedback coverage (playbook C5)", () => {
 			"boom",
 			"timbre:1:1",
 			"stop",
+			"phase:1",
 		]);
 	});
 });

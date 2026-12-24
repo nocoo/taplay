@@ -1,13 +1,17 @@
 import type { Command } from "./commands";
+import { MODE } from "./config";
 import { integrateBullets } from "./systems/ballistics";
 import { resolveHits } from "./systems/damage";
 import { updateDirector } from "./systems/director";
 import { updateFighters } from "./systems/fighters-ai";
 import { updateGuns } from "./systems/guns";
 import { updateMount } from "./systems/mount";
-import type { World } from "./world";
+import { MIS_OUTCOME, OUTCOME, type World } from "./world";
 
 export function step(w: World, cmd: Command): void {
+	if (w.mode === MODE.mission && w.mission[MIS_OUTCOME] !== OUTCOME.active) {
+		return;
+	}
 	updateMount(w, cmd);
 	integrateBullets(w);
 	updateGuns(w, cmd);

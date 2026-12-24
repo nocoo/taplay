@@ -137,4 +137,30 @@ describe("hits, damage zones and nerve", () => {
 		resolveHits(w);
 		expect(w.stats[STAT.hits]).toBe(1);
 	});
+
+	test("Fw 190 durability multiplies zone thresholds by 1.4 and counts killsFw190", () => {
+		const w = createWorld(1);
+		const i = spawnFighter(w, 1, 0, 1);
+		const f = w.fighters;
+		f.px[i] = 0;
+		f.py[i] = 0;
+		f.pz[i] = Z0;
+		f.qx[i] = 0;
+		f.qy[i] = 0;
+		f.qz[i] = Z0;
+		f.fx[i] = 0;
+		f.fy[i] = 0;
+		f.fz[i] = -1;
+		f.ux[i] = 0;
+		f.uy[i] = 1;
+		f.uz[i] = 0;
+		f.state[i] = AI.run;
+		f.nerve[i] = 10;
+		for (let k = 0; k < 4; k++) shoot(w, 0, 1.35);
+		expect(w.fighters.state[i]).toBe(AI.run);
+		shoot(w, 0, 1.35);
+		expect(w.fighters.state[i]).toBe(AI.destroyed);
+		expect(w.stats[STAT.killsFw190]).toBe(1);
+		expect(w.stats[STAT.killsBf109]).toBe(0);
+	});
 });

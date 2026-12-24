@@ -72,6 +72,7 @@ describe("event ring buffer", () => {
 		const buf = createEventBuffer(4);
 		emitEvent(buf, EV.BulletHit, 1, 2, 3, 4, 5, 6, 0.8);
 		emitEvent(buf, EV.TraverseLimit, 2, 1, -1, 0, 0, 0, 0);
+		emitEvent(buf, EV.PhaseChanged, 3, 2, 0, 0, 0, 0, 0);
 		expect(readEvent(buf, 0)).toEqual({
 			kind: "BulletHit",
 			tick: 1,
@@ -87,6 +88,11 @@ describe("event ring buffer", () => {
 			tick: 2,
 			axis: 1,
 			side: -1,
+		});
+		expect(readEvent(buf, 2)).toEqual({
+			kind: "PhaseChanged",
+			tick: 3,
+			phase: 2,
 		});
 	});
 });

@@ -13,6 +13,7 @@ export interface AudioPort {
 	explosion(x: number, y: number, z: number, when: number): void;
 	gunTimbre(gun: number, stage: number): void;
 	traverseStop(when: number): void;
+	phaseChanged(phase: number): void;
 }
 
 export type AudioHandler = (port: AudioPort, e: EventBuffer, i: number) => void;
@@ -30,6 +31,7 @@ export const AUDIO_T0_FEEDBACK: Readonly<
 	FighterAborted: null,
 	GunHeatStage: (port, e, i) => port.gunTimbre(e.a[i], e.b[i]),
 	TraverseLimit: (port, e, i) => port.traverseStop(port.at(e.tick[i])),
+	PhaseChanged: (port, e, i) => port.phaseChanged(e.a[i]),
 };
 
 export function dispatchAudioEvents(

@@ -198,6 +198,7 @@ function endLeg(w: World, i: number): void {
 	const f = w.fighters;
 	if (f.state[i] === AI.break) {
 		if (
+			PATTERNS[f.pattern[i]].canReattack &&
 			f.smoking[i] === 0 &&
 			f.nerve[i] >= NERVE.reattackMin &&
 			nextFloat(w.rng, RNG.ai) < NERVE.reattackChance

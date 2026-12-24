@@ -79,3 +79,43 @@ export const DIRECTOR = {
 	growthEveryWaves: 2,
 	extraFighterChance: 0.25,
 } as const;
+
+export const MISSION_PHASE = {
+	climb: 0,
+	ingress: 1,
+	bombRun: 2,
+	egress: 3,
+	rtb: 4,
+} as const;
+
+export const MISSION_PHASE_NAMES = [
+	"CLIMB",
+	"INGRESS",
+	"BOMB RUN",
+	"EGRESS",
+	"RTB",
+] as const;
+
+export const MISSION = {
+	phaseSeconds: [30, 150, 40, 120, 20] as readonly number[],
+	ingressBudgetPerMin: 3.6,
+	egressBudgetPerMin: 4.5,
+	ingressInitialBudget: 2.4,
+	egressInitialBudget: 3.0,
+	ingressMaxThreats: 3,
+	egressMaxThreats: 4,
+	ingressFw190Chance: 0.25,
+	egressFw190Chance: 0.45,
+	// Weights ordered by PATTERNS: [A1, A5, A2, A3, A4, A6].
+	ingressPatternWeights: [
+		0.18, 0.16, 0.14, 0.14, 0.26, 0.12,
+	] as readonly number[],
+	egressPatternWeights: [
+		0.26, 0.12, 0.22, 0.22, 0.1, 0.08,
+	] as readonly number[],
+	firstWaveDelaySeconds: 2.5,
+	spawnGapSeconds: [1.5, 3.8] as readonly [number, number],
+	breatherSeconds: [6, 10] as readonly [number, number],
+	phaseEndCutoffSeconds: 12,
+	fw190CostMult: 1.25,
+} as const;

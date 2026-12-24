@@ -1,5 +1,5 @@
 import { FIGHTER_TYPES } from "../../content/fighters";
-import { CAPACITY, DT, WORLD } from "../../content/tunables";
+import { CAPACITY, DT, MISSION_PHASE, WORLD } from "../../content/tunables";
 import type { EventBuffer } from "../../sim/events";
 import { AI, MOUNT_AZ, type Snapshot } from "../../sim/snapshot";
 import { renderSoundBank, type SoundBank } from "./buffers";
@@ -23,6 +23,8 @@ export interface AudioT0 {
 interface Graph {
 	ctx: AudioContext;
 	master: GainNode;
+	engineBus: GainNode;
+	engineTone: BiquadFilterNode;
 	bank: SoundBank | null;
 	gunInput: BiquadFilterNode[];
 	gunStage: Uint8Array;
@@ -98,6 +100,8 @@ function buildGraph(ctx: AudioContext): Graph {
 	return {
 		ctx,
 		master,
+		engineBus,
+		engineTone,
 		bank: null,
 		gunInput,
 		gunStage: new Uint8Array(2),
@@ -188,6 +192,14 @@ export function createAudioT0(): AudioT0 {
 		},
 		traverseStop(when) {
 			oneShot(g?.bank?.thud, 0.7, 0, when);
+		},
+		phaseChanged(phase) {
+			if (!g) return;
+			const combat =
+				phase === MISSION_PHASE.ingress || phase === MISSION_PHASE.egress;
+			const now = g.ctx.currentTime;
+			g.engineBus.gain.setTargetAtTime(combat ? 0.21 : 0.14, now, 0.4);
+			g.engineTone.frequency.setTargetAtTime(combat ? 780 : 520, now, 0.4);
 		},
 	};
 

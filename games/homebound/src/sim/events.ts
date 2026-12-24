@@ -6,6 +6,7 @@ export const EVENT_KINDS = [
 	"FighterAborted",
 	"GunHeatStage",
 	"TraverseLimit",
+	"PhaseChanged",
 ] as const;
 
 export type EventKindName = (typeof EVENT_KINDS)[number];
@@ -18,6 +19,7 @@ export const EV = {
 	FighterAborted: 4,
 	GunHeatStage: 5,
 	TraverseLimit: 6,
+	PhaseChanged: 7,
 } as const satisfies Record<EventKindName, number>;
 
 export const DESTROYED_BY_TOTAL = 4;
@@ -61,7 +63,8 @@ export type GameEvent =
 			z: number;
 	  }
 	| { kind: "GunHeatStage"; tick: number; gun: number; stage: number }
-	| { kind: "TraverseLimit"; tick: number; axis: number; side: number };
+	| { kind: "TraverseLimit"; tick: number; axis: number; side: number }
+	| { kind: "PhaseChanged"; tick: number; phase: number };
 
 export interface EventBuffer {
 	readonly capacity: number;
@@ -170,6 +173,8 @@ export function readEvent(buf: EventBuffer, n: number): GameEvent {
 			return { kind, tick, gun: buf.a[i], stage: buf.b[i] };
 		case "TraverseLimit":
 			return { kind, tick, axis: buf.a[i], side: buf.b[i] };
+		case "PhaseChanged":
+			return { kind, tick, phase: buf.a[i] };
 		default:
 			return { kind, tick, fighter: buf.a[i], x, y, z };
 	}

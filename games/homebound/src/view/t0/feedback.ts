@@ -28,6 +28,7 @@ export const VIEW_T0_FEEDBACK: Readonly<
 		if (e.a[i] === 0) fx.kickAz += kick;
 		else fx.kickEl += kick;
 	},
+	PhaseChanged: null,
 };
 
 export function dispatchViewEvents(fx: ViewFx, events: EventBuffer): void {

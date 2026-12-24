@@ -758,3 +758,5 @@ function frame(now: number) {
 
 - **模式与开关基础设施**：`sim/config.ts` 定义模式 `MODE`（`0=range`、`1=mission`）与位掩码 `FLAG`（`bit 0=enemyFire`、`bit 1=barrelBurn`、`bit 2=ammo`、`bit 3=jams`）；靶场默认 `barrelBurn`，任务默认 `enemyFire | barrelBurn`。`barrelBurn` 关闭时热量封顶 1.0 且不置位 `guns.barrel`。
 - **回放格式 v2**：回放文件头新增 `mode`、`flags` 和完整 `tuning` 表（9 项 `sim/tuning.ts` 参数），`ReplayInput` 第 4 项扩展为按键位掩码（bit 0 开火、bit 1 低头、bit 2/3 左/右拉机柄、bit 4 机匣盖/铺弹链）；`hashWorld` 将 `mode`、`flags` 和 `tuning` 字节纳入 FNV-1a 哈希。因回放格式升级与哈希覆盖扩展，M0 三段靶场回放同步升至 v2 重录（靶场行为不变）。
+- **Fw 190 A 与 A2/A3/A4/A6**：新增 Fw 190 A（翼展 10.5 m、空速 155–175 m/s、耐久倍率 1.4、钝头星形发动机线框、引擎基频 104 Hz）和 A2 高位俯冲（由 +35° 上方切入）、A3 低位爬升（由 −25° 下方切入）、A4 迎头穿出（机顶高速向后脱离，不再二次攻击）、A6 佯攻（逼近 600 m 拉起，不再二次攻击）；A1/A5 与 Bf 109 参数保持不变。
+- **任务导演（5 阶段弧线）**：爬升 30 s → 突防 150 s → 投弹航路 40 s → 撤离 120 s → 返航 20 s（共 360 s）。突防与撤离按阶段预算/分钟和模式权重刷波，进入投弹航路或返航时仍在进攻的敌机强制转 `Break`，并触发 `PhaseChanged` 事件；返航计时满时任务结束为胜利（`OUTCOME.victory`），`step()` 停止推进。靶场模式原样保留 M0 无限波次。
