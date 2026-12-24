@@ -12,7 +12,7 @@ describe("portal state", () => {
 		const state = createInitialPortalState();
 		expect(state.slots.length).toBe(3);
 		expect(state.playableCount).toBe(0);
-		expect(getSelectedSlot(state)?.id).toBe("cartridge-01");
+		expect(getSelectedSlot(state)?.id).toBe("homebound");
 	});
 
 	test("handles empty slots safely", () => {

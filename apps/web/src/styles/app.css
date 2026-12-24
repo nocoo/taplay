@@ -407,3 +407,32 @@ body {
 		align-items: flex-start;
 	}
 }
+
+.play-stage {
+	position: fixed;
+	inset: 0;
+	background: #000;
+}
+
+.play-host {
+	position: absolute;
+	inset: 0;
+}
+
+.play-status {
+	position: absolute;
+	inset: 0;
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+	gap: 12px;
+	font-family: var(--font-mono);
+	font-size: 12px;
+	letter-spacing: 0.2em;
+	color: var(--text-secondary);
+}
+
+.play-status a {
+	color: var(--accent);
+}

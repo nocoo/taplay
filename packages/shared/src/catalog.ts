@@ -27,12 +27,13 @@ export const SITE_METADATA: SiteMetadata = {
 
 export const INITIAL_GAME_SLOTS: readonly GameSlot[] = [
 	{
-		id: "cartridge-01",
+		id: "homebound",
 		slotNumber: 1,
-		title: "Cartridge 01",
-		genre: "Arcade",
-		tagline: "First playable build warming up on the bench.",
+		title: "Homebound",
+		genre: "Tail Gunner",
+		tagline: "Hold the tail of the Lucky Lark for 25 missions, then go home.",
 		status: "upcoming",
+		href: "/play/homebound",
 	},
 	{
 		id: "cartridge-02",

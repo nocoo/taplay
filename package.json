@@ -31,10 +31,10 @@
 		"lint:fix": "bun lint --no-script --fix",
 		"format": "bun fmt --check --no-script",
 		"format:write": "bun fmt --no-script",
-		"typecheck": "bun run cf:typegen && bun check --no-script && bun --cwd packages/shared typecheck && bun --cwd apps/web typecheck",
+		"typecheck": "bun run cf:typegen && bun check --no-script && bun --cwd packages/shared typecheck && bun --cwd apps/web typecheck && bun --cwd games/homebound typecheck",
 		"check": "bun fmt --check --no-script && bun lint --no-script --max-warnings=0 && bun run typecheck",
-		"test": "bun test packages/shared/src apps/web/src apps/web/worker",
-		"test:coverage": "bun test --coverage --coverage-reporter=text --coverage-reporter=lcov --coverage-dir=coverage packages/shared/src apps/web/src apps/web/worker"
+		"test": "bun test packages/shared/src apps/web/src apps/web/worker games/homebound",
+		"test:coverage": "bun test --coverage --coverage-reporter=text --coverage-reporter=lcov --coverage-dir=coverage packages/shared/src apps/web/src apps/web/worker games/homebound"
 	},
 	"overrides": {
 		"source-map-js": "1.2.2",

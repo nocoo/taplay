@@ -16,6 +16,7 @@
 	"dependencies": {
 		"@fontsource-variable/geist-mono": "5.3.1",
 		"@fontsource-variable/space-grotesk": "5.3.1",
+		"@taplay/homebound": "workspace:*",
 		"@taplay/shared": "workspace:*",
 		"react": "19.3.1",
 		"react-dom": "19.3.1"

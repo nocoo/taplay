@@ -37,6 +37,7 @@ jobs:
             bun run cf:typegen
             bun --cwd packages/shared typecheck
             bun --cwd apps/web typecheck
+            bun --cwd games/homebound typecheck
 
       - name: Record SHA
         id: record-sha

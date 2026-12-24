@@ -1,8 +1,19 @@
 import { formatSlotNumber, SITE_METADATA } from "@taplay/shared";
 
+import { PlayView } from "./PlayView";
+import { resolveRoute } from "./viewmodels/route";
 import { usePortalViewModel } from "./viewmodels/use-portal-vm";
 
 export function App() {
+	const route = resolveRoute(window.location.pathname);
+	return route.kind === "play" ? (
+		<PlayView gameId={route.gameId} />
+	) : (
+		<PortalView />
+	);
+}
+
+function PortalView() {
 	const vm = usePortalViewModel();
 
 	return (

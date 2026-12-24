@@ -15,6 +15,7 @@
       "dependencies": {
         "@fontsource-variable/geist-mono": "5.3.1",
         "@fontsource-variable/space-grotesk": "5.3.1",
+        "@taplay/homebound": "workspace:*",
         "@taplay/shared": "workspace:*",
         "react": "19.3.1",
         "react-dom": "19.3.1",
@@ -27,6 +28,10 @@
         "cf": "1.1.0",
         "vite": "8.4.1",
       },
+    },
+    "games/homebound": {
+      "name": "@taplay/homebound",
+      "version": "0.1.0",
     },
     "packages/shared": {
       "name": "@taplay/shared",
@@ -175,6 +180,8 @@
     "@sindresorhus/is": ["@sindresorhus/is@7.2.0", "", {}, "sha512-P1Cz1dWaFfR4IR+U13mqqiGsLFf1KbayybWwdd2vfctdV6hDpUkgCY0nKOLLTMSoRd/jJNjtbqzf13K8DCCXQw=="],
 
     "@speed-highlight/core": ["@speed-highlight/core@1.2.24", "", {}, "sha512-qeW2e1l78afw8VhRPfPQ1Gjj+KU5XFQ/OFV5ti6eTa9bruO7mJyZtA4vw0ofqmA3tKCkROE9xLk3VZoeRc98nw=="],
+
+    "@taplay/homebound": ["@taplay/homebound@workspace:games/homebound"],
 
     "@taplay/shared": ["@taplay/shared@workspace:packages/shared"],
 
