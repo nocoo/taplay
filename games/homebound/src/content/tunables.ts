@@ -8,3 +8,45 @@ export const CAPACITY = {
 	fighters: 16,
 	events: 1024,
 } as const;
+
+export const WORLD = {
+	bomberSpeed: 75,
+	gravity: 9.81,
+	speedOfSound: 343,
+	altitude: 7600,
+} as const;
+
+export const GUN = {
+	rpm: 800,
+	muzzleVelocity: 870,
+	tracerEvery: 5,
+	dragK: 0.00095,
+	lifeSeconds: 2.5,
+	maxRange: 1500,
+	damage: 1,
+	tracerDamage: 0.8,
+	spreadBaseMil: 2.5,
+	spreadHeatStart: 0.6,
+	spreadMaxMil: 8,
+	barrelDamageMil: 3,
+	heatRise: 0.18,
+	heatCool: 0.12,
+	slowHeat: 0.7,
+	slowFactor: 0.9,
+	heatStages: [0.6, 0.7, 0.85],
+	offsetX: 0.12,
+	barrelLength: 1.2,
+	recoilMil: 0.3,
+} as const;
+
+export const MOUNT = {
+	azLimitDeg: 30,
+	elMinDeg: -25,
+	elMaxDeg: 35,
+	tau: 0.06,
+	maxRateDeg: 120,
+} as const;
+
+export const SIGHT = {
+	ringMil: 35,
+} as const;

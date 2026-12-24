@@ -1,5 +1,5 @@
 import { ZONE_COUNT } from "../content/fighters";
-import { CAPACITY } from "../content/tunables";
+import { CAPACITY, GUN } from "../content/tunables";
 import { createEventBuffer, type EventBuffer } from "./events";
 import { createRngState, seedRng } from "./rng";
 
@@ -183,6 +183,7 @@ export function createWorld(seed: number): World {
 		damageTotal: f64(nf),
 		smoking: new Uint8Array(nf),
 	};
+	guns.cool[1] = 30 / GUN.rpm;
 	const mount = f64(8);
 	const mountLimit = new Int8Array(2);
 	const director = new Int32Array(5);
