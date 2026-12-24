@@ -1,5 +1,5 @@
 import { ZONE_COUNT } from "../content/fighters";
-import { CAPACITY, GUN } from "../content/tunables";
+import { CAPACITY, DIRECTOR, GUN, SIM_HZ } from "../content/tunables";
 import { createEventBuffer, type EventBuffer } from "./events";
 import { createRngState, seedRng } from "./rng";
 
@@ -187,6 +187,7 @@ export function createWorld(seed: number): World {
 	const mount = f64(8);
 	const mountLimit = new Int8Array(2);
 	const director = new Int32Array(5);
+	director[DIR_TIMER] = Math.round(DIRECTOR.firstBreatherSeconds * SIM_HZ);
 	const stats = new Uint32Array(9);
 	const hashViews: Uint8Array[] = [];
 	for (const group of [

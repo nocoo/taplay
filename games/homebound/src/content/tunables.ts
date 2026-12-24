@@ -50,3 +50,32 @@ export const MOUNT = {
 export const SIGHT = {
 	ringMil: 35,
 } as const;
+
+export const NERVE = {
+	start: 1,
+	nearMissRadius: 25,
+	nearMiss: 0.04,
+	hit: 0.15,
+	abortBelow: 0.3,
+	reattackMin: 0.6,
+	reattackChance: 0.35,
+} as const;
+
+export const FIGHTER_AI = {
+	referenceAirspeed: 160,
+	legMinSpeed: 30,
+	legMinSeconds: 1.5,
+	legMaxSeconds: 12,
+	leaveSeconds: 8,
+	despawnRange: 2200,
+	debrisSeconds: 3,
+} as const;
+
+export const DIRECTOR = {
+	maxThreats: 3,
+	firstBreatherSeconds: 3,
+	breatherSeconds: [5, 9],
+	spawnGapSeconds: [1.5, 4],
+	growthEveryWaves: 2,
+	extraFighterChance: 0.25,
+} as const;

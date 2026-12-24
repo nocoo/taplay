@@ -1,6 +1,15 @@
-import { DT, MIL, SIGHT, WORLD } from "../../content/tunables";
+import { FIGHTER_TYPES } from "../../content/fighters";
+import {
+	CAPACITY,
+	DT,
+	FIGHTER_AI,
+	MIL,
+	SIGHT,
+	WORLD,
+} from "../../content/tunables";
 import type { EventBuffer } from "../../sim/events";
 import {
+	AI,
 	lerp,
 	MOUNT_AZ,
 	MOUNT_EL,
@@ -25,6 +34,11 @@ const CLOUDS = 96;
 const CLOUD_SPAN = 16_000;
 const TRACER_STREAK_S = 0.012;
 const BARREL_ALPHA = [0.22, 0.45, 0.7, 1] as const;
+const DOT_SPAN_PX = 3;
+const DEBRIS_SPEED = 9;
+const SMOKE_SAMPLES = 24;
+const SMOKE_EVERY_TICKS = 10;
+const SMOKE_LIFE_S = 2;
 
 export const PALETTES = {
 	green: { ink: "#3dff7a", bg: "#010402" },
@@ -71,6 +85,135 @@ export function createSkyView(
 	let height = 1;
 	let dpr = 1;
 	let lastNow = 0;
+	const smoke = new Float64Array(CAPACITY.fighters * SMOKE_SAMPLES * 4);
+	const smokeHead = new Uint8Array(CAPACITY.fighters);
+	const smokeUid = new Int32Array(CAPACITY.fighters).fill(-1);
+	const smokeLast = new Int32Array(CAPACITY.fighters);
+
+	function drawFighter(s: Snapshot, i: number, alpha: number): void {
+		const f = s.fighters;
+		const type = FIGHTER_TYPES[f.type[i]];
+		const x = lerp(f.qx[i], f.px[i], alpha);
+		const y = lerp(f.qy[i], f.py[i], alpha);
+		const z = lerp(f.qz[i], f.pz[i], alpha);
+		if (!projectPoint(cam, x, y, z, p)) return;
+		if ((type.wingspan / p[2]) * cam.focal < DOT_SPAN_PX) {
+			ctx.fillRect(p[0] - 1, p[1] - 1, 2, 2);
+			return;
+		}
+		const hx = f.fx[i];
+		const hy = f.fy[i];
+		const hz = f.fz[i];
+		const ux = f.ux[i];
+		const uy = f.uy[i];
+		const uz = f.uz[i];
+		const rx = hy * uz - hz * uy;
+		const ry = hz * ux - hx * uz;
+		const rz = hx * uy - hy * ux;
+		const destroyed = f.state[i] === AI.destroyed;
+		const age = f.stateTick[i] * DT;
+		const blast = destroyed ? age * DEBRIS_SPEED : 0;
+		if (destroyed) {
+			ctx.globalAlpha = Math.max(0, 1 - age / FIGHTER_AI.debrisSeconds);
+		}
+		const v = type.vertices;
+		const e = type.edges;
+		ctx.beginPath();
+		for (let k = 0; k < e.length; k += 2) {
+			const a = e[k] * 3;
+			const b = e[k + 1] * 3;
+			let of = 0;
+			let or = 0;
+			let ou = 0;
+			if (blast > 0) {
+				of = (v[a] + v[b]) * 0.5;
+				or = (v[a + 1] + v[b + 1]) * 0.5;
+				ou = (v[a + 2] + v[b + 2]) * 0.5 + 0.3;
+				const n = blast / Math.sqrt(of * of + or * or + ou * ou);
+				of *= n;
+				or *= n;
+				ou *= n;
+			}
+			const af = v[a] + of;
+			const ar = v[a + 1] + or;
+			const au = v[a + 2] + ou;
+			const bf = v[b] + of;
+			const br = v[b + 1] + or;
+			const bu = v[b + 2] + ou;
+			if (
+				projectSegment(
+					cam,
+					x + hx * af + rx * ar + ux * au,
+					y + hy * af + ry * ar + uy * au,
+					z + hz * af + rz * ar + uz * au,
+					x + hx * bf + rx * br + ux * bu,
+					y + hy * bf + ry * br + uy * bu,
+					z + hz * bf + rz * br + uz * bu,
+					p,
+				)
+			) {
+				ctx.moveTo(p[0], p[1]);
+				ctx.lineTo(p[2], p[3]);
+			}
+		}
+		ctx.lineWidth = 1.2;
+		ctx.stroke();
+		ctx.globalAlpha = 1;
+	}
+
+	function trackSmoke(s: Snapshot, i: number, alpha: number): void {
+		const f = s.fighters;
+		if (smokeUid[i] !== f.uid[i]) {
+			smokeUid[i] = f.uid[i];
+			smokeHead[i] = 0;
+			smokeLast[i] = -SMOKE_EVERY_TICKS;
+			smoke.fill(-1e9, i * SMOKE_SAMPLES * 4, (i + 1) * SMOKE_SAMPLES * 4);
+		}
+		const burning = f.smoking[i] === 1 || f.state[i] === AI.destroyed;
+		if (!burning || s.tick - smokeLast[i] < SMOKE_EVERY_TICKS) return;
+		smokeLast[i] = s.tick;
+		const o = (i * SMOKE_SAMPLES + smokeHead[i]) * 4;
+		smoke[o] = lerp(f.qx[i], f.px[i], alpha);
+		smoke[o + 1] = lerp(f.qy[i], f.py[i], alpha);
+		smoke[o + 2] = lerp(f.qz[i], f.pz[i], alpha);
+		smoke[o + 3] = (s.tick + alpha) * DT;
+		smokeHead[i] = (smokeHead[i] + 1) % SMOKE_SAMPLES;
+	}
+
+	function drawSmoke(t: number): void {
+		const total = CAPACITY.fighters * SMOKE_SAMPLES;
+		for (let k = 0; k < total; k++) {
+			const o = k * 4;
+			const age = t - smoke[o + 3];
+			if (age < 0 || age > SMOKE_LIFE_S) continue;
+			const drift = WORLD.bomberSpeed * age;
+			if (
+				!projectPoint(
+					cam,
+					smoke[o],
+					smoke[o + 1] + age * 2,
+					smoke[o + 2] + drift,
+					p,
+				)
+			) {
+				continue;
+			}
+			ctx.globalAlpha = 0.6 * (1 - age / SMOKE_LIFE_S);
+			const r = Math.max(1, (3 + age * 4) * (cam.focal / p[2]));
+			ctx.fillRect(p[0] - r * 0.5, p[1] - r * 0.5, r, r);
+		}
+		ctx.globalAlpha = 1;
+	}
+
+	function drawFighters(s: Snapshot, alpha: number): void {
+		const f = s.fighters;
+		for (let i = 0; i < f.alive.length; i++) {
+			if (f.alive[i] === 0) continue;
+			trackSmoke(s, i, alpha);
+			drawFighter(s, i, alpha);
+		}
+		drawSmoke((s.tick + alpha) * DT);
+	}
 
 	function drawClouds(t: number): void {
 		ctx.globalAlpha = 0.35;
@@ -229,6 +372,7 @@ export function createSkyView(
 			aimCamera(cam, az, el, width, height, FOV);
 			drawClouds((s.tick + alpha) * DT);
 			drawHorizon(az);
+			drawFighters(s, alpha);
 			drawTracers(s, alpha);
 			drawSparks(nowMs);
 			drawSight();

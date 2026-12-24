@@ -4,8 +4,9 @@ import { createCommand } from "../src/sim/commands";
 import { clearEvents } from "../src/sim/events";
 import { snapshotOf } from "../src/sim/snapshot";
 import { step } from "../src/sim/step";
-import { createWorld } from "../src/sim/world";
+import { createWorld, STAT } from "../src/sim/world";
 import { createSkyView } from "../src/view/t0/sky";
+import { createAimBot, SHARP_BOT } from "./bots/aim-bot";
 
 function recordingCanvas() {
 	const stats = { calls: 0, nonFinite: 0 };
@@ -40,19 +41,19 @@ describe("T0 sky view smoke", () => {
 		expect(canvas.width).toBe(2560);
 		const w = createWorld(3);
 		const cmd = createCommand();
-		cmd.fire = true;
+		const bot = createAimBot(SHARP_BOT);
 		view.debugLines = ["debug"];
-		for (let t = 0; t < 120 * 12; t++) {
-			cmd.aimDx = t % 240 < 120 ? 2500 : -2500;
-			cmd.aimDy = t % 400 < 200 ? 1200 : -1200;
+		for (let t = 0; t < 120 * 90; t++) {
+			bot.decide(w, cmd);
 			step(w, cmd);
-			if (t % 2 === 0) {
+			if (t % 4 === 0) {
 				view.consume(w.events, t * 8.33);
 				clearEvents(w.events);
 				view.render(snapshotOf(w), 0.5, t * 8.33);
 			}
 		}
-		expect(stats.calls).toBeGreaterThan(10_000);
+		expect(stats.calls).toBeGreaterThan(50_000);
 		expect(stats.nonFinite).toBe(0);
+		expect(w.stats[STAT.kills]).toBeGreaterThan(0);
 	});
 });
