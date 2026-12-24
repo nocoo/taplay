@@ -1,5 +1,11 @@
 import { ZONE_COUNT } from "../content/fighters";
-import { CAPACITY, DIRECTOR, GUN, SIM_HZ } from "../content/tunables";
+import {
+	CAPACITY,
+	DIRECTOR,
+	ENEMY_FIRE,
+	GUN,
+	SIM_HZ,
+} from "../content/tunables";
 import {
 	defaultFlagsForMode,
 	type GameMode,
@@ -47,6 +53,17 @@ export const MIS_PHASE = 0;
 export const MIS_PHASE_TICK = 1;
 export const MIS_OUTCOME = 2;
 export const MIS_END_TICK = 3;
+
+export const WOUND = {
+	none: 0,
+	light: 1,
+	heavy: 2,
+	kia: 3,
+} as const;
+
+export const CREW_COOLDOWN = 0;
+export const CREW_LAST_PHASE = 1;
+export const CREW_BOMBS_CALLED = 2;
 
 export const STAT = {
 	shots: 0,
@@ -121,6 +138,40 @@ export interface Fighters {
 	damage: Float64Array;
 	damageTotal: Float64Array;
 	smoking: Uint8Array;
+	firing: Uint8Array;
+	fireTick: Uint16Array;
+	unopposedTicks: Uint16Array;
+	exposureDealt: Float64Array;
+	minFireRange: Float64Array;
+	lastOpposedTick: Uint32Array;
+	hitCockpit: Uint8Array;
+	spotted: Uint8Array;
+	spotReadyTick: Uint32Array;
+}
+
+export interface Gunner {
+	exposure: Float64Array;
+	nextTailHit: Float64Array;
+	swayAz: Float64Array;
+	swayEl: Float64Array;
+	viewBlend: Float64Array;
+	wound: Uint8Array;
+	cracks: Uint8Array;
+}
+
+export interface Incidents {
+	count: Uint8Array;
+	tick: Uint32Array;
+	fighterType: Uint8Array;
+	pattern: Uint8Array;
+	clock: Uint8Array;
+	elevation: Int8Array;
+	minRange: Float64Array;
+	fireTicks: Uint16Array;
+	unopposedTicks: Uint16Array;
+	exposure: Float64Array;
+	woundAfter: Uint8Array;
+	inCockpit: Uint8Array;
 }
 
 export interface WorldConfig {
@@ -140,6 +191,9 @@ export interface World {
 	readonly guns: Guns;
 	readonly bullets: Bullets;
 	readonly fighters: Fighters;
+	readonly gunner: Gunner;
+	readonly crew: Int32Array;
+	readonly incidents: Incidents;
 	readonly director: Int32Array;
 	readonly directorBudget: Float64Array;
 	readonly mission: Int32Array;
@@ -160,6 +214,7 @@ export function createWorld(seed: number, config: WorldConfig = {}): World {
 	);
 	const nb = CAPACITY.bullets;
 	const nf = CAPACITY.fighters;
+	const ni = CAPACITY.incidents;
 	const rng = createRngState();
 	seedRng(rng, seed >>> 0);
 	const guns: Guns = {
@@ -217,6 +272,41 @@ export function createWorld(seed: number, config: WorldConfig = {}): World {
 		damage: f64(nf * ZONE_COUNT),
 		damageTotal: f64(nf),
 		smoking: new Uint8Array(nf),
+		firing: new Uint8Array(nf),
+		fireTick: new Uint16Array(nf),
+		unopposedTicks: new Uint16Array(nf),
+		exposureDealt: f64(nf),
+		minFireRange: f64(nf),
+		lastOpposedTick: new Uint32Array(nf),
+		hitCockpit: new Uint8Array(nf),
+		spotted: new Uint8Array(nf),
+		spotReadyTick: new Uint32Array(nf),
+	};
+	const gunner: Gunner = {
+		exposure: f64(1),
+		nextTailHit: f64(1),
+		swayAz: f64(1),
+		swayEl: f64(1),
+		viewBlend: f64(1),
+		wound: new Uint8Array(1),
+		cracks: new Uint8Array(1),
+	};
+	gunner.nextTailHit[0] = ENEMY_FIRE.tailHitStep;
+	const crew = new Int32Array(3);
+	crew[CREW_LAST_PHASE] = -1;
+	const incidents: Incidents = {
+		count: new Uint8Array(1),
+		tick: new Uint32Array(ni),
+		fighterType: new Uint8Array(ni),
+		pattern: new Uint8Array(ni),
+		clock: new Uint8Array(ni),
+		elevation: new Int8Array(ni),
+		minRange: f64(ni),
+		fireTicks: new Uint16Array(ni),
+		unopposedTicks: new Uint16Array(ni),
+		exposure: f64(ni),
+		woundAfter: new Uint8Array(ni),
+		inCockpit: new Uint8Array(ni),
 	};
 	guns.cool[1] = 30 / GUN.rpm;
 	const mount = f64(8);
@@ -234,6 +324,7 @@ export function createWorld(seed: number, config: WorldConfig = {}): World {
 			rng,
 			mount,
 			mountLimit,
+			crew,
 			director,
 			directorBudget,
 			mission,
@@ -243,6 +334,8 @@ export function createWorld(seed: number, config: WorldConfig = {}): World {
 		guns,
 		bullets,
 		fighters,
+		gunner,
+		incidents,
 	]) {
 		for (const value of Object.values(group)) {
 			if (ArrayBuffer.isView(value)) {
@@ -263,6 +356,9 @@ export function createWorld(seed: number, config: WorldConfig = {}): World {
 		guns,
 		bullets,
 		fighters,
+		gunner,
+		crew,
+		incidents,
 		director,
 		directorBudget,
 		mission,

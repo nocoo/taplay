@@ -7,6 +7,7 @@ export const CAPACITY = {
 	bullets: 512,
 	fighters: 16,
 	events: 1024,
+	incidents: 32,
 } as const;
 
 export const WORLD = {
@@ -118,4 +119,54 @@ export const MISSION = {
 	breatherSeconds: [6, 10] as readonly [number, number],
 	phaseEndCutoffSeconds: 12,
 	fw190CostMult: 1.25,
+} as const;
+
+export const ENEMY_FIRE = {
+	maxRange: 450,
+	minRange: 130,
+	coneDeg: 5,
+	tailAzDeg: 20,
+	tailElDeg: 28,
+	exposureRate: 0.27,
+	woundLight: 1,
+	woundHeavy: 2,
+	woundKia: 3,
+	woundJitterMil: 1,
+	woundTaskMult: 1.5,
+	fireEventSeconds: 0.15,
+	nearMissEventSeconds: 0.35,
+	tailHitStep: 0.35,
+	opposedWindowSeconds: 1,
+	minIncidentExposure: 0.08,
+	maxCracks: 24,
+} as const;
+
+export const CREW = {
+	spotRange: 1250,
+	delaySeconds: [0.6, 1.5] as readonly [number, number],
+	cooldownSeconds: 1.5,
+	highElDeg: 14,
+	lowElDeg: -14,
+	climbCalloutSeconds: 0.25,
+	bombsAwaySeconds: 30,
+} as const;
+
+export const SPEAKER = {
+	topTurret: 0,
+	ballTurret: 1,
+	leftWaist: 2,
+	rightWaist: 3,
+	pilot: 4,
+} as const;
+
+export const CALLOUT_INTENT = {
+	comingIn: 0,
+	crossing: 1,
+	passingOver: 2,
+	phaseClimb: 3,
+	phaseIngress: 4,
+	phaseBombRun: 5,
+	phaseBombsAway: 6,
+	phaseEgress: 7,
+	phaseRtb: 8,
 } as const;

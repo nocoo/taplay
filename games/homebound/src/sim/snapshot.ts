@@ -21,6 +21,7 @@ export {
 	MOUNT_PREV_EL,
 	OUTCOME,
 	STAT,
+	WOUND,
 } from "./world";
 
 export interface ReadonlyNumbers {
@@ -47,6 +48,8 @@ export type Snapshot = ReadonlyState<
 		| "guns"
 		| "bullets"
 		| "fighters"
+		| "gunner"
+		| "incidents"
 		| "director"
 		| "mission"
 		| "stats"

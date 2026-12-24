@@ -7,6 +7,11 @@ export const EVENT_KINDS = [
 	"GunHeatStage",
 	"TraverseLimit",
 	"PhaseChanged",
+	"EnemyFiring",
+	"NearMiss",
+	"TailHit",
+	"GunnerWounded",
+	"Callout",
 ] as const;
 
 export type EventKindName = (typeof EVENT_KINDS)[number];
@@ -20,9 +25,50 @@ export const EV = {
 	GunHeatStage: 5,
 	TraverseLimit: 6,
 	PhaseChanged: 7,
+	EnemyFiring: 8,
+	NearMiss: 9,
+	TailHit: 10,
+	GunnerWounded: 11,
+	Callout: 12,
 } as const satisfies Record<EventKindName, number>;
 
 export const DESTROYED_BY_TOTAL = 4;
+
+export function packCalloutA(speaker: number, intent: number): number {
+	return ((speaker & 0xff) << 8) | (intent & 0xff);
+}
+
+export function packCalloutB(
+	clock: number,
+	elevation: number,
+	count: number,
+): number {
+	return (
+		((clock & 0xff) << 8) |
+		(((elevation + 1) & 0x0f) << 4) |
+		(Math.min(15, count) & 0x0f)
+	);
+}
+
+export function unpackSpeaker(a: number): number {
+	return (a >>> 8) & 0xff;
+}
+
+export function unpackIntent(a: number): number {
+	return a & 0xff;
+}
+
+export function unpackClock(b: number): number {
+	return (b >>> 8) & 0xff;
+}
+
+export function unpackElevation(b: number): number {
+	return ((b >>> 4) & 0x0f) - 1;
+}
+
+export function unpackCount(b: number): number {
+	return b & 0x0f;
+}
 
 export type GameEvent =
 	| {
@@ -46,7 +92,7 @@ export type GameEvent =
 			damage: number;
 	  }
 	| {
-			kind: "FighterDamaged" | "FighterAborted";
+			kind: "FighterDamaged" | "FighterAborted" | "EnemyFiring" | "NearMiss";
 			tick: number;
 			fighter: number;
 			x: number;
@@ -64,7 +110,36 @@ export type GameEvent =
 	  }
 	| { kind: "GunHeatStage"; tick: number; gun: number; stage: number }
 	| { kind: "TraverseLimit"; tick: number; axis: number; side: number }
-	| { kind: "PhaseChanged"; tick: number; phase: number };
+	| { kind: "PhaseChanged"; tick: number; phase: number }
+	| {
+			kind: "TailHit";
+			tick: number;
+			crack: number;
+			fighter: number;
+			x: number;
+			y: number;
+			z: number;
+			exposure: number;
+	  }
+	| {
+			kind: "GunnerWounded";
+			tick: number;
+			wound: number;
+			fighter: number;
+			x: number;
+			y: number;
+			z: number;
+			exposure: number;
+	  }
+	| {
+			kind: "Callout";
+			tick: number;
+			speaker: number;
+			intent: number;
+			clock: number;
+			elevation: number;
+			count: number;
+	  };
 
 export interface EventBuffer {
 	readonly capacity: number;
@@ -175,6 +250,38 @@ export function readEvent(buf: EventBuffer, n: number): GameEvent {
 			return { kind, tick, axis: buf.a[i], side: buf.b[i] };
 		case "PhaseChanged":
 			return { kind, tick, phase: buf.a[i] };
+		case "TailHit":
+			return {
+				kind,
+				tick,
+				crack: buf.a[i],
+				fighter: buf.b[i],
+				x,
+				y,
+				z,
+				exposure: buf.f[i],
+			};
+		case "GunnerWounded":
+			return {
+				kind,
+				tick,
+				wound: buf.a[i],
+				fighter: buf.b[i],
+				x,
+				y,
+				z,
+				exposure: buf.f[i],
+			};
+		case "Callout":
+			return {
+				kind,
+				tick,
+				speaker: unpackSpeaker(buf.a[i]),
+				intent: unpackIntent(buf.a[i]),
+				clock: unpackClock(buf.b[i]),
+				elevation: unpackElevation(buf.b[i]),
+				count: unpackCount(buf.b[i]),
+			};
 		default:
 			return { kind, tick, fighter: buf.a[i], x, y, z };
 	}

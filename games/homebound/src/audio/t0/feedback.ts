@@ -14,6 +14,11 @@ export interface AudioPort {
 	gunTimbre(gun: number, stage: number): void;
 	traverseStop(when: number): void;
 	phaseChanged(phase: number): void;
+	enemyCannon(x: number, y: number, z: number, when: number): void;
+	nearMiss(x: number, y: number, z: number, when: number): void;
+	tailHit(when: number): void;
+	gunnerWounded(wound: number, when: number): void;
+	callout(when: number): void;
 }
 
 export type AudioHandler = (port: AudioPort, e: EventBuffer, i: number) => void;
@@ -32,6 +37,13 @@ export const AUDIO_T0_FEEDBACK: Readonly<
 	GunHeatStage: (port, e, i) => port.gunTimbre(e.a[i], e.b[i]),
 	TraverseLimit: (port, e, i) => port.traverseStop(port.at(e.tick[i])),
 	PhaseChanged: (port, e, i) => port.phaseChanged(e.a[i]),
+	EnemyFiring: (port, e, i) =>
+		port.enemyCannon(e.x[i], e.y[i], e.z[i], port.at(e.tick[i])),
+	NearMiss: (port, e, i) =>
+		port.nearMiss(e.x[i], e.y[i], e.z[i], port.at(e.tick[i])),
+	TailHit: (port, e, i) => port.tailHit(port.at(e.tick[i])),
+	GunnerWounded: (port, e, i) => port.gunnerWounded(e.a[i], port.at(e.tick[i])),
+	Callout: (port, e, i) => port.callout(port.at(e.tick[i])),
 };
 
 export function dispatchAudioEvents(

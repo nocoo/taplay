@@ -86,7 +86,11 @@ function fireRound(w: World, g: number, lead: number): void {
 
 export function updateGuns(w: World, cmd: Command): void {
 	const guns = w.guns;
-	mountBasis(w.mount[MOUNT_AZ], w.mount[MOUNT_EL], basis);
+	mountBasis(
+		w.mount[MOUNT_AZ] + w.gunner.swayAz[0],
+		w.mount[MOUNT_EL] + w.gunner.swayEl[0],
+		basis,
+	);
 	for (let g = 0; g < 2; g++) {
 		let heat = guns.heat[g];
 		const interval = heat > GUN.slowHeat ? SLOW_INTERVAL : BASE_INTERVAL;

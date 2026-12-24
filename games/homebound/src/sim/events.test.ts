@@ -6,6 +6,8 @@ import {
 	EV,
 	EVENT_KINDS,
 	emitEvent,
+	packCalloutA,
+	packCalloutB,
 	readEvent,
 } from "./events";
 
@@ -69,10 +71,23 @@ describe("event ring buffer", () => {
 	});
 
 	test("decodes the remaining kinds", () => {
-		const buf = createEventBuffer(4);
+		const buf = createEventBuffer(8);
 		emitEvent(buf, EV.BulletHit, 1, 2, 3, 4, 5, 6, 0.8);
 		emitEvent(buf, EV.TraverseLimit, 2, 1, -1, 0, 0, 0, 0);
 		emitEvent(buf, EV.PhaseChanged, 3, 2, 0, 0, 0, 0, 0);
+		emitEvent(buf, EV.TailHit, 4, 1, 2, 10, 20, 300, 0.7);
+		emitEvent(buf, EV.GunnerWounded, 5, 2, 3, 1, 2, 200, 2.1);
+		emitEvent(
+			buf,
+			EV.Callout,
+			6,
+			packCalloutA(1, 0),
+			packCalloutB(6, -1, 2),
+			0,
+			0,
+			0,
+			0,
+		);
 		expect(readEvent(buf, 0)).toEqual({
 			kind: "BulletHit",
 			tick: 1,
@@ -93,6 +108,35 @@ describe("event ring buffer", () => {
 			kind: "PhaseChanged",
 			tick: 3,
 			phase: 2,
+		});
+		expect(readEvent(buf, 3)).toEqual({
+			kind: "TailHit",
+			tick: 4,
+			crack: 1,
+			fighter: 2,
+			x: 10,
+			y: 20,
+			z: 300,
+			exposure: 0.7,
+		});
+		expect(readEvent(buf, 4)).toEqual({
+			kind: "GunnerWounded",
+			tick: 5,
+			wound: 2,
+			fighter: 3,
+			x: 1,
+			y: 2,
+			z: 200,
+			exposure: 2.1,
+		});
+		expect(readEvent(buf, 5)).toEqual({
+			kind: "Callout",
+			tick: 6,
+			speaker: 1,
+			intent: 0,
+			clock: 6,
+			elevation: -1,
+			count: 2,
 		});
 	});
 });

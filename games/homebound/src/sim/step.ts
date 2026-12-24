@@ -1,8 +1,10 @@
 import type { Command } from "./commands";
 import { MODE } from "./config";
 import { integrateBullets } from "./systems/ballistics";
+import { updateCrew } from "./systems/crew";
 import { resolveHits } from "./systems/damage";
 import { updateDirector } from "./systems/director";
+import { updateEnemyFire } from "./systems/enemy-fire";
 import { updateFighters } from "./systems/fighters-ai";
 import { updateGuns } from "./systems/guns";
 import { updateMount } from "./systems/mount";
@@ -18,5 +20,7 @@ export function step(w: World, cmd: Command): void {
 	updateDirector(w);
 	updateFighters(w);
 	resolveHits(w);
+	updateEnemyFire(w);
+	updateCrew(w);
 	w.tick++;
 }

@@ -15,7 +15,11 @@ import {
 import { dispatchViewEvents, VIEW_T0_FEEDBACK } from "../src/view/t0/feedback";
 import { createViewFx } from "../src/view/t0/fx";
 
-const NO_VISUAL: readonly EventKindName[] = ["FighterAborted", "PhaseChanged"];
+const NO_VISUAL: readonly EventKindName[] = [
+	"FighterAborted",
+	"PhaseChanged",
+	"NearMiss",
+];
 const NO_AUDIO: readonly EventKindName[] = ["FighterAborted"];
 
 function everyEvent() {
@@ -53,6 +57,10 @@ describe("feedback coverage (playbook C5)", () => {
 		expect(fx.barrelStage[1]).toBe(1);
 		expect(fx.kickEl).toBeLessThan(0);
 		expect(fx.sparkHead).toBe(3);
+		expect(fx.enemyFlashUntil[1]).toBeGreaterThan(1000);
+		expect(fx.shakePx).toBeGreaterThanOrEqual(4);
+		expect(fx.woundFlash).toBeGreaterThan(0);
+		expect(fx.callouts).toHaveLength(1);
 	});
 
 	test("audio handlers schedule sounds on the event's tick", () => {
@@ -66,6 +74,11 @@ describe("feedback coverage (playbook C5)", () => {
 			gunTimbre: (gun, stage) => calls.push(`timbre:${gun}:${stage}`),
 			traverseStop: () => calls.push("stop"),
 			phaseChanged: (phase) => calls.push(`phase:${phase}`),
+			enemyCannon: () => calls.push("enemy-cannon"),
+			nearMiss: () => calls.push("near-miss"),
+			tailHit: () => calls.push("tail-hit"),
+			gunnerWounded: (wound) => calls.push(`wounded:${wound}`),
+			callout: () => calls.push("callout"),
 		};
 		dispatchAudioEvents(port, everyEvent());
 		expect(calls).toEqual([
@@ -76,6 +89,11 @@ describe("feedback coverage (playbook C5)", () => {
 			"timbre:1:1",
 			"stop",
 			"phase:1",
+			"enemy-cannon",
+			"near-miss",
+			"tail-hit",
+			"wounded:1",
+			"callout",
 		]);
 	});
 });

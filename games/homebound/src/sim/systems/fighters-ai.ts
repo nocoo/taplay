@@ -156,6 +156,15 @@ export function spawnFighter(
 	f.damage.fill(0, i * ZONE_COUNT, (i + 1) * ZONE_COUNT);
 	f.damageTotal[i] = 0;
 	f.smoking[i] = 0;
+	f.firing[i] = 0;
+	f.fireTick[i] = 0;
+	f.unopposedTicks[i] = 0;
+	f.exposureDealt[i] = 0;
+	f.minFireRange[i] = 1e9;
+	f.lastOpposedTick[i] = 0;
+	f.hitCockpit[i] = 0;
+	f.spotted[i] = 0;
+	f.spotReadyTick[i] = 0;
 	beginLeg(w, i, 0, AI.approach);
 	orient(w, i, 0, 0, 0);
 	w.stats[STAT.spawned]++;

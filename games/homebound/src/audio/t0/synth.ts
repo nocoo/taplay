@@ -201,6 +201,27 @@ export function createAudioT0(): AudioT0 {
 			g.engineBus.gain.setTargetAtTime(combat ? 0.21 : 0.14, now, 0.4);
 			g.engineTone.frequency.setTargetAtTime(combat ? 780 : 520, now, 0.4);
 		},
+		enemyCannon(x, y, z, when) {
+			const distance = Math.max(1, Math.hypot(x, y, z));
+			oneShot(
+				g?.bank?.thud,
+				Math.min(0.45, 140 / distance),
+				panFor(x, z),
+				when,
+			);
+		},
+		nearMiss(x, _y, z, when) {
+			oneShot(g?.bank?.hit, 0.5, panFor(x, z), when);
+		},
+		tailHit(when) {
+			oneShot(g?.bank?.thud, 0.9, 0, when);
+		},
+		gunnerWounded(_wound, when) {
+			oneShot(g?.bank?.explosion, 0.7, 0, when);
+		},
+		callout(when) {
+			oneShot(g?.bank?.hit, 0.25, 0, when);
+		},
 	};
 
 	return {

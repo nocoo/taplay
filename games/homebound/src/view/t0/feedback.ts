@@ -4,8 +4,21 @@ import {
 	type EventBuffer,
 	type EventKindName,
 	eventSlot,
+	unpackClock,
+	unpackCount,
+	unpackElevation,
+	unpackIntent,
+	unpackSpeaker,
 } from "../../sim/events";
-import { addSpark, KICK_RAD, RECOIL_CAP_MIL, type ViewFx } from "./fx";
+import {
+	addSpark,
+	ENEMY_FLASH_MS,
+	formatCalloutText,
+	KICK_RAD,
+	pushCallout,
+	RECOIL_CAP_MIL,
+	type ViewFx,
+} from "./fx";
 
 export type ViewHandler = (fx: ViewFx, e: EventBuffer, i: number) => void;
 
@@ -29,6 +42,34 @@ export const VIEW_T0_FEEDBACK: Readonly<
 		else fx.kickEl += kick;
 	},
 	PhaseChanged: null,
+	EnemyFiring: (fx, e, i) => {
+		const slot = e.a[i];
+		if (slot >= 0 && slot < fx.enemyFlashUntil.length) {
+			fx.enemyFlashUntil[slot] = fx.now + ENEMY_FLASH_MS;
+		}
+	},
+	NearMiss: null,
+	TailHit: (fx) => {
+		fx.shakePx = Math.max(fx.shakePx, 2);
+	},
+	GunnerWounded: (fx) => {
+		fx.woundFlash = 0.85;
+		fx.shakePx = Math.max(fx.shakePx, 4);
+	},
+	Callout: (fx, e, i) => {
+		const a = e.a[i];
+		const b = e.b[i];
+		pushCallout(
+			fx,
+			formatCalloutText(
+				unpackSpeaker(a),
+				unpackIntent(a),
+				unpackClock(b),
+				unpackElevation(b),
+				unpackCount(b),
+			),
+		);
+	},
 };
 
 export function dispatchViewEvents(fx: ViewFx, events: EventBuffer): void {

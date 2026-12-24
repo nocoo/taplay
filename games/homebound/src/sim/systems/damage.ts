@@ -103,6 +103,7 @@ function applyHit(
 	const o = i * ZONE_COUNT + zone;
 	f.damage[o] += damage;
 	f.damageTotal[i] += damage;
+	f.lastOpposedTick[i] = w.tick + 1;
 	w.stats[STAT.hits]++;
 	emitEvent(w.events, EV.BulletHit, w.tick, i, zone, x, y, z, damage);
 	if (zone !== ZONE.engine && f.damage[o] >= type.zoneHits[zone] * k) {
@@ -199,6 +200,7 @@ export function resolveHits(w: World): void {
 				if ((near & (1 << fi)) === 0 || fi === bestF) continue;
 				if (collidable[fi] === 0) continue;
 				w.stats[STAT.nearMisses]++;
+				f.lastOpposedTick[fi] = w.tick + 1;
 				shakeNerve(w, fi, nearNerve);
 			}
 		}
