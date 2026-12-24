@@ -1,0 +1,16 @@
+#!/bin/sh
+set -e
+command -v bun >/dev/null 2>&1 || {
+	echo "pre-commit: bun is required" >&2
+	exit 1
+}
+command -v gitleaks >/dev/null 2>&1 || {
+	echo "pre-commit: gitleaks is required" >&2
+	exit 1
+}
+
+bun fmt --check --no-script
+bun lint --no-script --max-warnings=0
+bun run typecheck
+gitleaks protect --staged --no-banner --redact --log-level error
+bun run test:coverage

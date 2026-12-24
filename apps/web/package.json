@@ -1,0 +1,31 @@
+{
+	"name": "@taplay/web",
+	"version": "0.1.0",
+	"private": true,
+	"type": "module",
+	"scripts": {
+		"dev": "cf dev --mode dev",
+		"build": "cf build",
+		"preview": "vite preview --host 127.0.0.1 --port 4173 --strictPort",
+		"cf:typegen": "cf workers types",
+		"typecheck": "bun check --no-script && bun check --no-script -p tsconfig.worker.json",
+		"deploy": "bun run build && bun run deploy:worker",
+		"deploy:worker": "cf deploy --prebuilt",
+		"deploy:check": "cf deploy --prebuilt --dry-run"
+	},
+	"dependencies": {
+		"@fontsource-variable/geist-mono": "5.3.1",
+		"@fontsource-variable/space-grotesk": "5.3.1",
+		"@taplay/shared": "workspace:*",
+		"react": "19.3.1",
+		"react-dom": "19.3.1"
+	},
+	"devDependencies": {
+		"@cloudflare/vite-plugin": "2.0.0",
+		"@types/react": "19.3.4",
+		"@types/react-dom": "19.3.0",
+		"@vitejs/plugin-react": "6.3.1",
+		"cf": "1.1.0",
+		"vite": "8.4.1"
+	}
+}
