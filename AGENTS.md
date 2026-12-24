@@ -4,7 +4,12 @@
 - Bun workspace monorepo (`apps/*`, `packages/*`, `games/*`).
 - `apps/web` (`@taplay/web`): Vite 8 + React 19 + `@cloudflare/vite-plugin` + Cloudflare Worker (`cf@1.1.0`, Build Output v1) serving `taplay.app` and `/api/live`.
 - `packages/shared` (`@taplay/shared`): Shared game catalog types and pure helpers consumed by `apps/web` and future `games/*` packages.
-- `games/*`: Reserved workspace root for individual web games.
+- `games/<id>` (`@taplay/<id>`): One workspace package per game; layered `sim` (deterministic, DOM-free) -> `view/tN` + `audio/tN` (fidelity tiers) -> `shell`; exposes `mount(el, opts)`.
+
+## Docs
+- `docs/research/`, `docs/playbook/`, `docs/design/`, files named `NNNN-slug.md`.
+- Game pipeline and no-regression contracts (T0 lo-fi -> T3, golden replays, bot playtests, perf budgets): `docs/playbook/0001-game-production-pipeline.md`.
+- Read the game's `docs/design/NNNN-<id>.md` before touching `games/<id>`; sim behavior changes must update the design doc and re-baseline replays in the same commit.
 
 ## Local Development & Verification
 - Enable repo hooks once after cloning: `git config core.hooksPath .githooks`
