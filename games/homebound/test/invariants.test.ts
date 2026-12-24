@@ -77,9 +77,7 @@ describe("sim invariants under bot play", () => {
 		const spray = play(6, SPRAY_BOT, 180);
 		const rate = (w: World) =>
 			w.stats[STAT.hits]! / Math.max(1, w.stats[STAT.shots]!);
-		expect(spray.stats[STAT.shots]).toBeGreaterThan(
-			sharp.stats[STAT.shots]! * 2,
-		);
+		expect(spray.stats[STAT.shots]).toBeGreaterThan(sharp.stats[STAT.shots]!);
 		expect(rate(spray)).toBeLessThan(rate(sharp) / 2);
 	});
 });

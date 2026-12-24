@@ -32,7 +32,7 @@ const HORIZON_DIP = Math.sqrt((2 * WORLD.altitude) / 6_371_000);
 const HORIZON_SEGMENTS = 24;
 const CLOUDS = 96;
 const CLOUD_SPAN = 16_000;
-const TRACER_STREAK_S = 0.012;
+const TRACER_STREAK_S = 0.028;
 const BARREL_ALPHA = [0.22, 0.45, 0.7, 1] as const;
 const DOT_SPAN_PX = 3;
 const DEBRIS_SPEED = 9;
@@ -283,7 +283,7 @@ export function createSkyView(
 			const o = i * 5;
 			if (now - sp[o + 3] > SPARK_MS) continue;
 			if (!projectPoint(cam, sp[o], sp[o + 1], sp[o + 2], p)) continue;
-			const r = 3 * sp[o + 4];
+			const r = 5 * sp[o + 4];
 			ctx.moveTo(p[0] - r, p[1]);
 			ctx.lineTo(p[0] + r, p[1]);
 			ctx.moveTo(p[0], p[1] - r);

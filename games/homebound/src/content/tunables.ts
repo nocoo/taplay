@@ -53,8 +53,8 @@ export const SIGHT = {
 
 export const NERVE = {
 	start: 1,
-	nearMissRadius: 25,
-	nearMiss: 0.04,
+	nearMissRadius: 16,
+	nearMiss: 0.025,
 	hit: 0.15,
 	abortBelow: 0.3,
 	reattackMin: 0.6,

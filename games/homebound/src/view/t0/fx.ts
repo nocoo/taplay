@@ -1,7 +1,7 @@
 import { MIL } from "../../content/tunables";
 
 export const SPARK_SLOTS = 32;
-export const SPARK_MS = 90;
+export const SPARK_MS = 160;
 export const KICK_RAD = 2 * MIL;
 export const RECOIL_CAP_MIL = 1.5;
 

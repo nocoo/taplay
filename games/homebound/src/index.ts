@@ -18,7 +18,7 @@ import { createSkyView, PALETTES } from "./view/t0/sky";
 
 export type { MountOptions };
 
-const SENSITIVITY_URAD = 500;
+const SENSITIVITY_URAD = 800;
 
 function randomSeed(): number {
 	return crypto.getRandomValues(new Uint32Array(1))[0] ?? 1;

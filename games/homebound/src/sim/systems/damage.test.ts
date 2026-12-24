@@ -45,13 +45,13 @@ describe("hits, damage zones and nerve", () => {
 		const w = createWorld(1);
 		const i = placeFighter(w);
 		w.fighters.nerve[i] = 10;
-		expect(shoot(w, 0, 0.9)).toEqual(["BulletHit"]);
+		expect(shoot(w, 0, 1.2)).toEqual(["BulletHit"]);
 		expect(w.bullets.count).toBe(0);
-		shoot(w, 0, 0.9);
-		expect(shoot(w, 0, 0.9)).toEqual(["BulletHit", "FighterDestroyed"]);
+		shoot(w, 0, 1.2);
+		expect(shoot(w, 0, 1.2)).toEqual(["BulletHit", "FighterDestroyed"]);
 		expect(w.fighters.state[i]).toBe(AI.destroyed);
 		expect(w.stats[STAT.kills]).toBe(1);
-		expect(shoot(w, 0, 0.9)).toEqual([]);
+		expect(shoot(w, 0, 1.2)).toEqual([]);
 		expect(w.bullets.count).toBe(1);
 	});
 
@@ -59,9 +59,9 @@ describe("hits, damage zones and nerve", () => {
 		const w = createWorld(1);
 		const i = placeFighter(w);
 		w.fighters.nerve[i] = 10;
-		for (let k = 0; k < 3; k++) shoot(w, 0, 0.9, true);
+		for (let k = 0; k < 3; k++) shoot(w, 0, 1.2, true);
 		expect(w.fighters.state[i]).toBe(AI.run);
-		shoot(w, 0, 0.9, true);
+		shoot(w, 0, 1.2, true);
 		expect(w.fighters.state[i]).toBe(AI.destroyed);
 	});
 
@@ -97,7 +97,7 @@ describe("hits, damage zones and nerve", () => {
 		expect(v.fighters.state[j]).toBe(AI.destroyed);
 	});
 
-	test("near misses inside 25 m shake its nerve until it aborts", () => {
+	test("near misses inside 16 m shake its nerve until it aborts", () => {
 		const w = createWorld(1);
 		const i = placeFighter(w);
 		const needed = Math.ceil((NERVE.start - NERVE.abortBelow) / NERVE.nearMiss);
