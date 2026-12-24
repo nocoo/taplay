@@ -1,4 +1,5 @@
 import { createAudioT0 } from "./audio/t0/synth";
+import { DT, MISSION_PHASE_NAMES } from "./content/tunables";
 import { createDesktopInput } from "./input/desktop";
 import type { MountOptions } from "./public-api";
 import {
@@ -7,6 +8,8 @@ import {
 	planSteps,
 	resetFrameClock,
 } from "./runtime/clock";
+import { createDebriefView } from "./runtime/debrief";
+import { buildDebriefReport } from "./runtime/debrief-model";
 import { createOverlay } from "./runtime/overlay";
 import { createPerfWindow, percentile, pushSample } from "./runtime/perf";
 import {
@@ -14,15 +17,34 @@ import {
 	clearDebugTuning,
 	type DebugTuning,
 	DEFAULT_DEBUG_TUNING,
+	flagsFromTuning,
 	loadDebugTuning,
+	rangeFlagsFromTuning,
 	saveDebugTuning,
 } from "./runtime/tuning";
 import { createTuningPanel, type TuningPanel } from "./runtime/tuning-panel";
 import { createCommand } from "./sim/commands";
+import {
+	defaultFlagsForMode,
+	FLAG,
+	formatFlags,
+	type GameMode,
+	hasFlag,
+	MODE,
+} from "./sim/config";
 import { clearEvents } from "./sim/events";
 import { snapshotOf } from "./sim/snapshot";
 import { step } from "./sim/step";
-import { createWorld, DIR_WAVE, STAT, type World } from "./sim/world";
+import {
+	createWorld,
+	DIR_WAVE,
+	JAM,
+	MIS_OUTCOME,
+	MIS_PHASE,
+	OUTCOME,
+	STAT,
+	type World,
+} from "./sim/world";
 import { createSkyView, PALETTES } from "./view/t0/sky";
 
 export type { MountOptions };
@@ -39,11 +61,21 @@ function debugLines(
 	audioLatencyMs: number,
 ): string[] {
 	const g = w.guns;
+	const modeTag =
+		w.mode === MODE.mission
+			? `MISSION (${MISSION_PHASE_NAMES[w.mission[MIS_PHASE]] ?? "?"} ${(w.tick * DT).toFixed(0)}s)`
+			: `RANGE (WAVE ${w.director[DIR_WAVE]})`;
+	const beltTag = hasFlag(w.flags, FLAG.ammo)
+		? ` · BELT L ${g.belt[0]} R ${g.belt[1]} CANS ${w.gunner.spareCans[0]}`
+		: "";
+	const jamTag = hasFlag(w.flags, FLAG.jams)
+		? ` · JAM L ${g.jam[0] === JAM.none ? "OK" : g.jam[0]} R ${g.jam[1] === JAM.none ? "OK" : g.jam[1]}`
+		: "";
 	return [
 		`FPS ${fps.toFixed(0)} · FRAME p95 ${percentile(frames, 0.95).toFixed(2)} ms p99 ${percentile(frames, 0.99).toFixed(2)} ms · STEP p99 ${percentile(sim, 0.99).toFixed(3)} ms`,
-		`HEAT L ${g.heat[0]?.toFixed(2)} R ${g.heat[1]?.toFixed(2)} · BARREL L ${g.barrel[0] ? "BURNT" : "OK"} R ${g.barrel[1] ? "BURNT" : "OK"}`,
-		`AUDIO OUTPUT LATENCY ${audioLatencyMs.toFixed(1)} ms`,
-		`TICK ${w.tick} · BULLETS ${w.bullets.count} · WAVE ${w.director[DIR_WAVE]} · SHOTS ${w.stats[STAT.shots]} · HITS ${w.stats[STAT.hits]} · KILLS ${w.stats[STAT.kills]} · DROPPED ${w.events.dropped}`,
+		`MODE ${modeTag} · FLAGS ${formatFlags(w.flags)} · EXP ${w.gunner.exposure[0].toFixed(2)} W${w.gunner.wound[0]}`,
+		`HEAT L ${g.heat[0]?.toFixed(2)} R ${g.heat[1]?.toFixed(2)} · BARREL L ${g.barrel[0] ? "BURNT" : "OK"} R ${g.barrel[1] ? "BURNT" : "OK"}${beltTag}${jamTag}`,
+		`AUDIO ${audioLatencyMs.toFixed(1)} ms · TICK ${w.tick} · SHOTS ${w.stats[STAT.shots]} · HITS ${w.stats[STAT.hits]} · KILLS ${w.stats[STAT.kills]} · ABORT ${w.stats[STAT.aborted]} · DROPPED ${w.events.dropped}`,
 	];
 }
 
@@ -57,19 +89,33 @@ export function mount(el: HTMLElement, opts: MountOptions = {}): () => void {
 	root.appendChild(canvas);
 	el.appendChild(root);
 
+	const isDebug = Boolean(opts.debug);
 	const palette = opts.palette ?? "green";
 	const view = createSkyView(canvas, palette);
-	const world = createWorld(opts.seed ?? randomSeed());
-	const snapshot = snapshotOf(world);
 	const cmd = createCommand();
 	const audio = createAudioT0();
 	const clock = createFrameClock(performance.now());
 	const frames = createPerfWindow(600);
 	const sim = createPerfWindow(600);
-	const storage = opts.debug ? window.localStorage : null;
-	const tuning = opts.debug
+	const storage = isDebug ? window.localStorage : null;
+	let tuning: DebugTuning = isDebug
 		? loadDebugTuning(storage)
 		: { ...DEFAULT_DEBUG_TUNING };
+
+	const resolveFlags = (mode: GameMode): number => {
+		if (!isDebug) return defaultFlagsForMode(mode);
+		return mode === MODE.mission
+			? flagsFromTuning(tuning)
+			: rangeFlagsFromTuning(tuning);
+	};
+
+	let currentSeed = opts.seed ?? randomSeed();
+	let world = createWorld(currentSeed, {
+		mode: MODE.mission,
+		flags: resolveFlags(MODE.mission),
+	});
+	let snapshot = snapshotOf(world);
+	let sessionStarted = false;
 	let paused = true;
 	let alpha = 0;
 	let showDebug = false;
@@ -80,6 +126,10 @@ export function mount(el: HTMLElement, opts: MountOptions = {}): () => void {
 	const input = createDesktopInput(canvas, {
 		sensitivityUrad: tuning.sensitivityUrad,
 		onLockChange: (locked) => {
+			if (debrief.isVisible()) {
+				paused = true;
+				return;
+			}
 			paused = !locked;
 			overlay.setVisible(!locked);
 			if (locked) {
@@ -88,11 +138,13 @@ export function mount(el: HTMLElement, opts: MountOptions = {}): () => void {
 				audio.start();
 			} else {
 				audio.suspend();
+				syncOverlay();
 			}
 		},
 	});
 
 	const applyTuning = (next: DebugTuning) => {
+		tuning = next;
 		applyTuningToSim(world.tuning, next);
 		view.setTuning({
 			tracerStreakMs: next.tracerStreakMs,
@@ -100,8 +152,8 @@ export function mount(el: HTMLElement, opts: MountOptions = {}): () => void {
 			sparkScale: next.sparkScale,
 		});
 		input.setSensitivity(next.sensitivityUrad);
+		syncOverlay();
 	};
-	applyTuning(tuning);
 
 	let tuningPanel: TuningPanel | null = null;
 	const toggleTuning = () => {
@@ -111,18 +163,68 @@ export function mount(el: HTMLElement, opts: MountOptions = {}): () => void {
 		tuningPanel.setOpen(nextOpen);
 	};
 
+	const startSession = (mode: GameMode, seed: number) => {
+		currentSeed = seed;
+		world = createWorld(seed, { mode, flags: resolveFlags(mode) });
+		applyTuningToSim(world.tuning, tuning);
+		snapshot = snapshotOf(world);
+		sessionStarted = true;
+		alpha = 0;
+		view.reset();
+		audio.reset();
+		debrief.hide();
+		tuningPanel?.setOpen(false);
+		syncOverlay();
+		audio.start();
+		input.requestLock();
+	};
+
 	const overlay = createOverlay(root, {
 		ink: PALETTES[palette].ink,
-		onStart: () => {
+		debug: isDebug,
+		onResume: () => {
 			tuningPanel?.setOpen(false);
 			audio.start();
 			input.requestLock();
 		},
+		onStartMission: () =>
+			startSession(
+				MODE.mission,
+				!sessionStarted && opts.seed !== undefined ? opts.seed : randomSeed(),
+			),
+		onStartRange: () =>
+			startSession(
+				MODE.range,
+				!sessionStarted && opts.seed !== undefined ? opts.seed : randomSeed(),
+			),
+		onReflySameSeed: isDebug
+			? () => startSession(world.mode, currentSeed)
+			: undefined,
 		onExit: opts.onExit,
-		onToggleTuning: opts.debug ? toggleTuning : undefined,
+		onToggleTuning: isDebug ? toggleTuning : undefined,
 	});
 
-	if (opts.debug) {
+	const debrief = createDebriefView(root, {
+		ink: PALETTES[palette].ink,
+		debug: isDebug,
+		onReflyNewSeed: () => startSession(MODE.mission, randomSeed()),
+		onReflySameSeed: () => startSession(MODE.mission, currentSeed),
+		onRange: () => startSession(MODE.range, randomSeed()),
+		onExit: opts.onExit,
+	});
+
+	function syncOverlay(): void {
+		overlay.update({
+			view: sessionStarted ? "paused" : "menu",
+			mode: world.mode,
+			activeFlags: world.flags,
+			pendingFlags: flagsFromTuning(tuning),
+		});
+	}
+
+	applyTuning(tuning);
+
+	if (isDebug) {
 		tuningPanel = createTuningPanel(root, {
 			ink: PALETTES[palette].ink,
 			initial: tuning,
@@ -150,7 +252,7 @@ export function mount(el: HTMLElement, opts: MountOptions = {}): () => void {
 		if (document.hidden) input.releaseLock();
 	};
 	const onKey = (event: KeyboardEvent) => {
-		if (!opts.debug) return;
+		if (!isDebug) return;
 		if (event.code === "Backquote") showDebug = !showDebug;
 		else if (event.code === "KeyT") toggleTuning();
 	};
@@ -161,15 +263,31 @@ export function mount(el: HTMLElement, opts: MountOptions = {}): () => void {
 	const frame = (now: number) => {
 		raf = requestAnimationFrame(frame);
 		const t0 = performance.now();
-		if (!paused) {
+		if (!paused && !debrief.isVisible()) {
 			const steps = planSteps(clock, now);
 			for (let i = 0; i < steps; i++) {
 				const s0 = performance.now();
 				input.drain(cmd);
 				step(world, cmd);
 				pushSample(sim, performance.now() - s0);
+				if (
+					world.mode === MODE.mission &&
+					world.mission[MIS_OUTCOME] !== OUTCOME.active
+				) {
+					break;
+				}
 			}
 			alpha = frameAlpha(clock);
+			if (
+				world.mode === MODE.mission &&
+				world.mission[MIS_OUTCOME] !== OUTCOME.active
+			) {
+				paused = true;
+				overlay.setVisible(false);
+				debrief.show(buildDebriefReport(snapshot, isDebug));
+				input.releaseLock();
+				audio.suspend();
+			}
 		}
 		view.consume(world.events, now);
 		audio.consume(world.events, world.tick);
@@ -197,6 +315,7 @@ export function mount(el: HTMLElement, opts: MountOptions = {}): () => void {
 		input.dispose();
 		audio.dispose();
 		tuningPanel?.dispose();
+		debrief.dispose();
 		overlay.dispose();
 		root.remove();
 	};

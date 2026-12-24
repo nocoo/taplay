@@ -1,9 +1,14 @@
 import { GUN, MOUNT, NERVE } from "../content/tunables";
+import { FLAG, type MechanicFlagKey } from "../sim/config";
 import { TUNE } from "../sim/tuning";
 
 export const TUNING_STORAGE_KEY = "taplay.homebound.debug-tuning.v1";
 
 export interface DebugTuning {
+	enemyFire: boolean;
+	barrelBurn: boolean;
+	ammo: boolean;
+	jams: boolean;
 	hitboxScale: number;
 	patternSpeedScale: number;
 	patternRangeScale: number;
@@ -19,10 +24,16 @@ export interface DebugTuning {
 	sparkScale: number;
 }
 
-export type TuningKey = keyof DebugTuning;
+export type NumericTuningKey = Exclude<keyof DebugTuning, MechanicFlagKey>;
+
+export interface MechanicField {
+	readonly key: MechanicFlagKey;
+	readonly label: string;
+	readonly hint: string;
+}
 
 export interface TuningField {
-	readonly key: TuningKey;
+	readonly key: NumericTuningKey;
 	readonly group: "TARGET" | "GUN & MOUNT" | "INPUT & VIEW";
 	readonly label: string;
 	readonly unit: string;
@@ -33,6 +44,10 @@ export interface TuningField {
 }
 
 export const DEFAULT_DEBUG_TUNING: Readonly<DebugTuning> = {
+	enemyFire: true,
+	barrelBurn: true,
+	ammo: false,
+	jams: false,
 	hitboxScale: 1,
 	patternSpeedScale: 1,
 	patternRangeScale: 1,
@@ -47,6 +62,29 @@ export const DEFAULT_DEBUG_TUNING: Readonly<DebugTuning> = {
 	sparkMs: 160,
 	sparkScale: 1,
 };
+
+export const MECHANIC_FIELDS: readonly MechanicField[] = [
+	{
+		key: "enemyFire",
+		label: "ENEMY FIRE",
+		hint: "Exposure, wounds & KIA",
+	},
+	{
+		key: "barrelBurn",
+		label: "BARREL BURN",
+		hint: "Permanent +3 mil at 1.0 heat",
+	},
+	{
+		key: "ammo",
+		label: "LIMITED AMMO",
+		hint: "565-rd belts + 2x250 cans",
+	},
+	{
+		key: "jams",
+		label: "GUN JAMS",
+		hint: "Heat stress jams & clearing",
+	},
+];
 
 export const TUNING_FIELDS: readonly TuningField[] = [
 	{
@@ -191,6 +229,10 @@ export function sanitizeTuning(raw: unknown): DebugTuning {
 	const out: DebugTuning = { ...DEFAULT_DEBUG_TUNING };
 	if (!raw || typeof raw !== "object") return out;
 	const src = raw as Record<string, unknown>;
+	for (const field of MECHANIC_FIELDS) {
+		const v = src[field.key];
+		if (typeof v === "boolean") out[field.key] = v;
+	}
 	for (const field of TUNING_FIELDS) {
 		const v = src[field.key];
 		if (typeof v === "number" && Number.isFinite(v)) {
@@ -198,6 +240,19 @@ export function sanitizeTuning(raw: unknown): DebugTuning {
 		}
 	}
 	return out;
+}
+
+export function flagsFromTuning(tuning: DebugTuning): number {
+	return (
+		(tuning.enemyFire ? FLAG.enemyFire : 0) |
+		(tuning.barrelBurn ? FLAG.barrelBurn : 0) |
+		(tuning.ammo ? FLAG.ammo : 0) |
+		(tuning.jams ? FLAG.jams : 0)
+	);
+}
+
+export function rangeFlagsFromTuning(tuning: DebugTuning): number {
+	return flagsFromTuning(tuning) & ~FLAG.enemyFire;
 }
 
 export function loadDebugTuning(storage: StorageLike | null): DebugTuning {

@@ -1,6 +1,7 @@
 import {
 	type DebugTuning,
 	DEFAULT_DEBUG_TUNING,
+	MECHANIC_FIELDS,
 	TUNING_FIELDS,
 	type TuningField,
 } from "./tuning";
@@ -62,6 +63,38 @@ export function createTuningPanel(
 	const closeBtn = makeButton("CLOSE", opts.ink, opts.onClose);
 	header.append(title, closeBtn);
 	panel.appendChild(header);
+
+	const mechHeading = document.createElement("div");
+	mechHeading.textContent = "── MECHANICS (NEXT MISSION / REFLY)";
+	mechHeading.style.cssText = "margin-top:4px;opacity:0.75";
+	panel.appendChild(mechHeading);
+
+	const checkboxes = new Map<string, HTMLInputElement>();
+	for (const field of MECHANIC_FIELDS) {
+		const row = document.createElement("label");
+		row.style.cssText =
+			"display:flex;justify-content:space-between;align-items:center;gap:8px;cursor:pointer";
+		const left = document.createElement("div");
+		left.style.cssText = "display:flex;flex-direction:column";
+		const name = document.createElement("span");
+		name.textContent = field.label;
+		const hint = document.createElement("span");
+		hint.textContent = field.hint;
+		hint.style.cssText = "font-size:10px;opacity:0.65";
+		left.append(name, hint);
+
+		const box = document.createElement("input");
+		box.type = "checkbox";
+		box.checked = state[field.key];
+		box.style.cssText = `accent-color:${opts.ink};cursor:pointer`;
+		box.addEventListener("change", () => {
+			state[field.key] = box.checked;
+			opts.onChange({ ...state });
+		});
+		row.append(left, box);
+		panel.appendChild(row);
+		checkboxes.set(field.key, box);
+	}
 
 	const inputs = new Map<string, HTMLInputElement>();
 	const values = new Map<string, HTMLSpanElement>();
@@ -128,6 +161,10 @@ export function createTuningPanel(
 	root.appendChild(panel);
 
 	function syncInputs(): void {
+		for (const field of MECHANIC_FIELDS) {
+			const box = checkboxes.get(field.key);
+			if (box) box.checked = state[field.key];
+		}
 		for (const field of TUNING_FIELDS) {
 			const input = inputs.get(field.key);
 			const val = values.get(field.key);

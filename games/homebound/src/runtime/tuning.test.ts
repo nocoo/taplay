@@ -1,11 +1,14 @@
 import { describe, expect, test } from "bun:test";
 
+import { ALL_M1_FLAGS, FLAG, M1_DEFAULT_FLAGS } from "../sim/config";
 import { createTuning, TUNE } from "../sim/tuning";
 import {
 	applyTuningToSim,
 	clearDebugTuning,
 	DEFAULT_DEBUG_TUNING,
+	flagsFromTuning,
 	loadDebugTuning,
+	rangeFlagsFromTuning,
 	sanitizeTuning,
 	saveDebugTuning,
 	type StorageLike,
@@ -73,5 +76,25 @@ describe("debug tuning persistence", () => {
 		expect(sim[TUNE.hitboxScale]).toBe(1.4);
 		expect(sim[TUNE.patternSpeedScale]).toBe(0.75);
 		expect(sim[TUNE.mountTauMs]).toBe(40);
+	});
+
+	test("persists MECHANICS flags and converts them to mission and range bitmasks", () => {
+		expect(flagsFromTuning(DEFAULT_DEBUG_TUNING)).toBe(M1_DEFAULT_FLAGS);
+		expect(rangeFlagsFromTuning(DEFAULT_DEBUG_TUNING)).toBe(FLAG.barrelBurn);
+		const allOn = sanitizeTuning({
+			enemyFire: true,
+			barrelBurn: true,
+			ammo: true,
+			jams: true,
+			hitboxScale: 1,
+		});
+		expect(flagsFromTuning(allOn)).toBe(ALL_M1_FLAGS);
+		expect(rangeFlagsFromTuning(allOn)).toBe(
+			FLAG.barrelBurn | FLAG.ammo | FLAG.jams,
+		);
+		// Legacy M0 saved objects without boolean flags inherit M1 defaults
+		const legacy = sanitizeTuning({ hitboxScale: 1.2, enemyFire: "invalid" });
+		expect(legacy.enemyFire).toBe(true);
+		expect(legacy.ammo).toBe(false);
 	});
 });
