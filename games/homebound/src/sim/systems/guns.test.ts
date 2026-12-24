@@ -112,6 +112,19 @@ describe("twin AN/M2 guns", () => {
 		expect(w.events.kind[w.events.count - 1]).toBe(EV.GunHeatStage);
 	});
 
+	test("caps heat at 1 without burning barrel when barrelBurn flag is off", () => {
+		const w = createWorld(1, { flags: 0 });
+		const cmd = createCommand();
+		cmd.fire = true;
+		for (let t = 0; t < SIM_HZ * 11; t++) {
+			updateGuns(w, cmd);
+			clearEvents(w.events);
+			w.bullets.count = 0;
+		}
+		expect(w.guns.heat[0]).toBe(1);
+		expect(w.guns.barrel[0]).toBe(0);
+	});
+
 	test("spread grows with heat and barrel damage", () => {
 		expect(spreadMil(0, false)).toBe(GUN.spreadBaseMil);
 		expect(spreadMil(0.6, false)).toBe(GUN.spreadBaseMil);

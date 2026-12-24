@@ -2,6 +2,7 @@ import { writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 
 import { type Command, createCommand } from "../src/sim/commands";
+import { type GameMode, MODE, RANGE_DEFAULT_FLAGS } from "../src/sim/config";
 import { clearEvents } from "../src/sim/events";
 import {
 	createRecorder,
@@ -11,6 +12,7 @@ import {
 	runReplay,
 } from "../src/sim/replay";
 import { step } from "../src/sim/step";
+import { tuningToObject } from "../src/sim/tuning";
 import { createWorld, type World } from "../src/sim/world";
 import { createAimBot, SHARP_BOT, SPRAY_BOT } from "../test/bots/aim-bot";
 
@@ -38,6 +40,8 @@ function sweepDriver(): Driver {
 const SCENARIOS: {
 	name: string;
 	seed: number;
+	mode: GameMode;
+	flags: number;
 	ticks: number;
 	note: string;
 	driver: () => Driver;
@@ -45,6 +49,8 @@ const SCENARIOS: {
 	{
 		name: "m0-sweep",
 		seed: 20261224,
+		mode: MODE.range,
+		flags: RANGE_DEFAULT_FLAGS,
 		ticks: 7200,
 		note: "Scripted traverse to all four stops, 10 s burst to burn the barrels, then 3 s bursts",
 		driver: sweepDriver,
@@ -52,6 +58,8 @@ const SCENARIOS: {
 	{
 		name: "m0-sharp",
 		seed: 101,
+		mode: MODE.range,
+		flags: RANGE_DEFAULT_FLAGS,
 		ticks: 21600,
 		note: "Leading bot with burst discipline over A1/A5 waves for 3 minutes",
 		driver: () => {
@@ -62,6 +70,8 @@ const SCENARIOS: {
 	{
 		name: "m0-spray",
 		seed: 202,
+		mode: MODE.range,
+		flags: RANGE_DEFAULT_FLAGS,
 		ticks: 14400,
 		note: "No-lead bot that holds the trigger near targets for 2 minutes",
 		driver: () => {
@@ -72,7 +82,10 @@ const SCENARIOS: {
 ];
 
 for (const scenario of SCENARIOS) {
-	const w = createWorld(scenario.seed);
+	const w = createWorld(scenario.seed, {
+		mode: scenario.mode,
+		flags: scenario.flags,
+	});
 	const cmd = createCommand();
 	const drive = scenario.driver();
 	const recorder = createRecorder();
@@ -82,8 +95,12 @@ for (const scenario of SCENARIOS) {
 		step(w, cmd);
 		clearEvents(w.events);
 	}
+	const tuning = tuningToObject(w.tuning);
 	const script = {
 		seed: scenario.seed,
+		mode: scenario.mode,
+		flags: scenario.flags,
+		tuning,
 		ticks: scenario.ticks,
 		inputs: recorder.inputs,
 	};

@@ -1,5 +1,6 @@
 import { DT, GUN, MIL } from "../../content/tunables";
 import type { Command } from "../commands";
+import { FLAG, hasFlag } from "../config";
 import { EV, emitEvent } from "../events";
 import { mountBasis } from "../math";
 import { TUNE } from "../tuning";
@@ -104,7 +105,7 @@ export function updateGuns(w: World, cmd: Command): void {
 			((cmd.fire ? w.tuning[TUNE.heatRise] : 0) - GUN.heatCool * heat) * DT;
 		heat = heat < 0 ? 0 : heat > 1 ? 1 : heat;
 		guns.heat[g] = heat;
-		if (heat >= 1) guns.barrel[g] = 1;
+		if (heat >= 1 && hasFlag(w.flags, FLAG.barrelBurn)) guns.barrel[g] = 1;
 		const stage = heatStage(heat);
 		if (stage !== guns.stage[g]) {
 			guns.stage[g] = stage;

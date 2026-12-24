@@ -753,3 +753,8 @@ function frame(now: number) {
 
 - `test/bots/aim-bot.ts` 是给回放和不变量测试用的单个脚本机器人（提前量比例、枪架滞后补偿 `2τ × 角速度`、点射纪律都可调），**不是** 9.4 的三档机器人；三档和指标区间是 M1 的事。
 - 观察：按现在的胆量数值，近失非常强，大约 18 发近失（双枪约 0.7 s）就能逼退一次攻击。5 个种子各 5 分钟的平均：机器人在 650 m 内开火时，面对约 22 架敌机，逼退约 17 次、击落 7–8 次、击伤约 2 次、用弹约 900 发；把开火距离收到 450 m，逼退降到约 11 次、击落约 6 次、用弹约 350 发。M0 没有敌方火力，逼退本身没有收益；M1 接入敌方火力后要重点校准这组数。
+
+### 13.6 实现备注（M1 一次任务，2026-12-24）
+
+- **模式与开关基础设施**：`sim/config.ts` 定义模式 `MODE`（`0=range`、`1=mission`）与位掩码 `FLAG`（`bit 0=enemyFire`、`bit 1=barrelBurn`、`bit 2=ammo`、`bit 3=jams`）；靶场默认 `barrelBurn`，任务默认 `enemyFire | barrelBurn`。`barrelBurn` 关闭时热量封顶 1.0 且不置位 `guns.barrel`。
+- **回放格式 v2**：回放文件头新增 `mode`、`flags` 和完整 `tuning` 表（9 项 `sim/tuning.ts` 参数），`ReplayInput` 第 4 项扩展为按键位掩码（bit 0 开火、bit 1 低头、bit 2/3 左/右拉机柄、bit 4 机匣盖/铺弹链）；`hashWorld` 将 `mode`、`flags` 和 `tuning` 字节纳入 FNV-1a 哈希。因回放格式升级与哈希覆盖扩展，M0 三段靶场回放同步升至 v2 重录（靶场行为不变）。

@@ -1,8 +1,14 @@
 import { ZONE_COUNT } from "../content/fighters";
 import { CAPACITY, DIRECTOR, GUN, SIM_HZ } from "../content/tunables";
+import {
+	defaultFlagsForMode,
+	type GameMode,
+	MODE,
+	sanitizeFlags,
+} from "./config";
 import { createEventBuffer, type EventBuffer } from "./events";
 import { createRngState, seedRng } from "./rng";
-import { createTuning } from "./tuning";
+import { applySimTuning, createTuning, type SimTuning } from "./tuning";
 
 export const AI = {
 	approach: 0,
@@ -104,8 +110,16 @@ export interface Fighters {
 	smoking: Uint8Array;
 }
 
+export interface WorldConfig {
+	mode?: GameMode;
+	flags?: number;
+	tuning?: Partial<SimTuning> | ArrayLike<number>;
+}
+
 export interface World {
 	readonly seed: number;
+	readonly mode: GameMode;
+	readonly flags: number;
 	tick: number;
 	readonly rng: Uint32Array;
 	readonly mount: Float64Array;
@@ -124,7 +138,11 @@ function f64(n: number): Float64Array {
 	return new Float64Array(n);
 }
 
-export function createWorld(seed: number): World {
+export function createWorld(seed: number, config: WorldConfig = {}): World {
+	const mode = config.mode ?? MODE.range;
+	const flags = sanitizeFlags(
+		config.flags === undefined ? defaultFlagsForMode(mode) : config.flags,
+	);
 	const nb = CAPACITY.bullets;
 	const nf = CAPACITY.fighters;
 	const rng = createRngState();
@@ -191,9 +209,11 @@ export function createWorld(seed: number): World {
 	const director = new Int32Array(5);
 	director[DIR_TIMER] = Math.round(DIRECTOR.firstBreatherSeconds * SIM_HZ);
 	const stats = new Uint32Array(9);
+	const tuning = createTuning();
+	if (config.tuning) applySimTuning(tuning, config.tuning);
 	const hashViews: Uint8Array[] = [];
 	for (const group of [
-		{ rng, mount, mountLimit, director, stats },
+		{ rng, mount, mountLimit, director, stats, tuning },
 		guns,
 		bullets,
 		fighters,
@@ -208,6 +228,8 @@ export function createWorld(seed: number): World {
 	}
 	return {
 		seed: seed >>> 0,
+		mode,
+		flags,
 		tick: 0,
 		rng,
 		mount,
@@ -217,7 +239,7 @@ export function createWorld(seed: number): World {
 		fighters,
 		director,
 		stats,
-		tuning: createTuning(),
+		tuning,
 		events: createEventBuffer(CAPACITY.events),
 		hashViews,
 	};

@@ -1,5 +1,13 @@
 import type { World } from "./world";
 
+export {
+	cockpitEnabled,
+	FLAG,
+	formatFlags,
+	type GameMode,
+	hasFlag,
+	MODE,
+} from "./config";
 export { clamp, lerp, mountBasis } from "./math";
 export {
 	AI,
@@ -27,6 +35,8 @@ export type Snapshot = ReadonlyState<
 	Pick<
 		World,
 		| "seed"
+		| "mode"
+		| "flags"
 		| "tick"
 		| "mount"
 		| "guns"
