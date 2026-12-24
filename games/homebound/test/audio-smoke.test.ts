@@ -2,7 +2,7 @@ import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 
 import { createAudioT0 } from "../src/audio/t0/synth";
 import { createCommand } from "../src/sim/commands";
-import { clearEvents } from "../src/sim/events";
+import { clearEvents, EV, EVENT_KINDS, emitEvent } from "../src/sim/events";
 import { snapshotOf } from "../src/sim/snapshot";
 import { step } from "../src/sim/step";
 import { createWorld } from "../src/sim/world";
@@ -106,6 +106,12 @@ describe("T0 audio smoke", () => {
 				audio.update(snapshotOf(w));
 			}
 		}
+		for (const kind of EVENT_KINDS) {
+			emitEvent(w.events, EV[kind], w.tick, 1, 1, 10, 5, 250, 0.8);
+		}
+		audio.consume(w.events, w.tick);
+		clearEvents(w.events);
+		audio.reset();
 		expect(log.sources).toBeGreaterThan(100);
 		expect(log.nonFinite).toBe(0);
 		expect(

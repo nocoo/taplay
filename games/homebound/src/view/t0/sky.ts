@@ -2,6 +2,7 @@ import { FIGHTER_TYPES } from "../../content/fighters";
 import {
 	CAPACITY,
 	DT,
+	ENEMY_FIRE,
 	FIGHTER_AI,
 	MIL,
 	SIGHT,
@@ -10,6 +11,8 @@ import {
 import type { EventBuffer } from "../../sim/events";
 import {
 	AI,
+	cockpitEnabled,
+	JAM,
 	lerp,
 	MOUNT_AZ,
 	MOUNT_EL,
@@ -17,8 +20,15 @@ import {
 	MOUNT_PREV_EL,
 	type Snapshot,
 } from "../../sim/snapshot";
+import { renderCockpit } from "./cockpit";
 import { dispatchViewEvents } from "./feedback";
-import { createViewFx, decayFx, SPARK_MS, SPARK_SLOTS } from "./fx";
+import {
+	CALLOUT_LIFE_MS,
+	createViewFx,
+	decayFx,
+	SPARK_MS,
+	SPARK_SLOTS,
+} from "./fx";
 import {
 	aimCamera,
 	createCamera,
@@ -39,6 +49,7 @@ const DEBRIS_SPEED = 9;
 const SMOKE_SAMPLES = 24;
 const SMOKE_EVERY_TICKS = 10;
 const SMOKE_LIFE_S = 2;
+const CRACK_POINTS = 5;
 
 export const PALETTES = {
 	green: { ink: "#3dff7a", bg: "#010402" },
@@ -58,6 +69,7 @@ export interface SkyView {
 	consume(events: EventBuffer, nowMs: number): void;
 	render(s: Snapshot, alpha: number, nowMs: number): void;
 	setTuning(tuning: SkyTuning): void;
+	reset(): void;
 	debugLines: readonly string[] | null;
 }
 
@@ -76,6 +88,33 @@ function cloudField(): Float64Array {
 	return out;
 }
 
+function crackPaths(): Float64Array {
+	const out = new Float64Array(ENEMY_FIRE.maxCracks * CRACK_POINTS * 2);
+	let seed = 0x71c4a915;
+	const rand = () => {
+		seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+		return seed / 4294967296;
+	};
+	for (let c = 0; c < ENEMY_FIRE.maxCracks; c++) {
+		const edge = c % 4;
+		let x = edge === 0 ? 0.04 : edge === 1 ? 0.96 : 0.12 + rand() * 0.76;
+		let y = edge === 2 ? 0.04 : edge === 3 ? 0.88 : 0.1 + rand() * 0.7;
+		let dir = Math.atan2(0.5 - y, 0.5 - x) + (rand() - 0.5) * 0.7;
+		const base = c * CRACK_POINTS * 2;
+		out[base] = x;
+		out[base + 1] = y;
+		for (let k = 1; k < CRACK_POINTS; k++) {
+			const stepLen = 0.035 + rand() * 0.05;
+			dir += (rand() - 0.5) * 0.85;
+			x = Math.max(0.02, Math.min(0.98, x + Math.cos(dir) * stepLen));
+			y = Math.max(0.02, Math.min(0.94, y + Math.sin(dir) * stepLen));
+			out[base + k * 2] = x;
+			out[base + k * 2 + 1] = y;
+		}
+	}
+	return out;
+}
+
 export function createSkyView(
 	canvas: HTMLCanvasElement,
 	palette: PaletteName,
@@ -87,6 +126,7 @@ export function createSkyView(
 	const cam = createCamera();
 	const fx = createViewFx();
 	const clouds = cloudField();
+	const cracks = crackPaths();
 	const p = new Float64Array(4);
 	let width = 1;
 	let height = 1;
@@ -102,7 +142,38 @@ export function createSkyView(
 	const smokeUid = new Int32Array(CAPACITY.fighters).fill(-1);
 	const smokeLast = new Int32Array(CAPACITY.fighters);
 
-	function drawFighter(s: Snapshot, i: number, alpha: number): void {
+	function drawEnemyMuzzle(
+		x: number,
+		y: number,
+		z: number,
+		hx: number,
+		hy: number,
+		hz: number,
+		rx: number,
+		ry: number,
+		rz: number,
+	): void {
+		ctx.beginPath();
+		for (const side of [-1.8, 1.8]) {
+			const gx = x + hx * 1.2 + rx * side;
+			const gy = y + hy * 1.2 + ry * side;
+			const gz = z + hz * 1.2 + rz * side;
+			if (!projectPoint(cam, gx, gy, gz, p)) continue;
+			const r = Math.max(3, Math.min(10, (1.1 / p[2]) * cam.focal));
+			ctx.moveTo(p[0] - r, p[1]);
+			ctx.lineTo(p[0] + r, p[1]);
+			ctx.moveTo(p[0], p[1] - r);
+			ctx.lineTo(p[0], p[1] + r);
+			ctx.moveTo(p[0] - r * 0.7, p[1] - r * 0.7);
+			ctx.lineTo(p[0] + r * 0.7, p[1] + r * 0.7);
+			ctx.moveTo(p[0] - r * 0.7, p[1] + r * 0.7);
+			ctx.lineTo(p[0] + r * 0.7, p[1] - r * 0.7);
+		}
+		ctx.lineWidth = 1.4;
+		ctx.stroke();
+	}
+
+	function drawFighter(s: Snapshot, i: number, alpha: number, now: number) {
 		const f = s.fighters;
 		const type = FIGHTER_TYPES[f.type[i]];
 		const x = lerp(f.qx[i], f.px[i], alpha);
@@ -171,6 +242,9 @@ export function createSkyView(
 		ctx.lineWidth = 1.2;
 		ctx.stroke();
 		ctx.globalAlpha = 1;
+		if (!destroyed && f.firing[i] === 1 && fx.enemyFlashUntil[i] > now) {
+			drawEnemyMuzzle(x, y, z, hx, hy, hz, rx, ry, rz);
+		}
 	}
 
 	function trackSmoke(s: Snapshot, i: number, alpha: number): void {
@@ -217,12 +291,12 @@ export function createSkyView(
 		ctx.globalAlpha = 1;
 	}
 
-	function drawFighters(s: Snapshot, alpha: number): void {
+	function drawFighters(s: Snapshot, alpha: number, now: number): void {
 		const f = s.fighters;
 		for (let i = 0; i < f.alive.length; i++) {
 			if (f.alive[i] === 0) continue;
 			trackSmoke(s, i, alpha);
-			drawFighter(s, i, alpha);
+			drawFighter(s, i, alpha, now);
 		}
 		drawSmoke((s.tick + alpha) * DT);
 	}
@@ -303,6 +377,38 @@ export function createSkyView(
 		ctx.stroke();
 	}
 
+	function drawCanopyAndCracks(count: number): void {
+		ctx.globalAlpha = 0.22;
+		ctx.lineWidth = 1;
+		ctx.beginPath();
+		ctx.moveTo(width * 0.04, 0);
+		ctx.lineTo(width * 0.015, height);
+		ctx.moveTo(width * 0.96, 0);
+		ctx.lineTo(width * 0.985, height);
+		ctx.moveTo(0, height * 0.03);
+		ctx.lineTo(width, height * 0.03);
+		ctx.stroke();
+
+		const n = Math.min(ENEMY_FIRE.maxCracks, count);
+		if (n > 0) {
+			ctx.globalAlpha = 0.72;
+			ctx.lineWidth = 1.1;
+			ctx.beginPath();
+			for (let c = 0; c < n; c++) {
+				const base = c * CRACK_POINTS * 2;
+				ctx.moveTo(cracks[base] * width, cracks[base + 1] * height);
+				for (let k = 1; k < CRACK_POINTS; k++) {
+					ctx.lineTo(
+						cracks[base + k * 2] * width,
+						cracks[base + k * 2 + 1] * height,
+					);
+				}
+			}
+			ctx.stroke();
+		}
+		ctx.globalAlpha = 1;
+	}
+
 	function drawSight(): void {
 		const radius = cam.focal * Math.tan((SIGHT.ringMil / 2) * MIL);
 		const cy = cam.cy - fx.recoilMil * MIL * cam.focal;
@@ -313,7 +419,7 @@ export function createSkyView(
 		ctx.fillRect(cam.cx - 1, cy - 1, 2, 2);
 	}
 
-	function drawBarrels(s: Snapshot): void {
+	function drawBarrels(s: Snapshot, now: number): void {
 		const thick = height * 0.035;
 		burnt[0] = thick * 0.6;
 		burnt[1] = thick * 0.35;
@@ -324,10 +430,9 @@ export function createSkyView(
 			const x0 = width * (0.5 + sign * 0.16);
 			const x1 = width * (0.5 + sign * 0.045);
 			const y1 = height * 0.8;
-			ctx.globalAlpha = BARREL_ALPHA[fx.barrelStage[g]] ?? 1;
-			ctx.setLineDash(
-				s.guns.barrel[g] === 1 ? [thick * 0.6, thick * 0.35] : [],
-			);
+			const jammed = s.guns.jam[g] !== JAM.none;
+			ctx.globalAlpha = jammed ? 0.18 : (BARREL_ALPHA[fx.barrelStage[g]] ?? 1);
+			ctx.setLineDash(s.guns.barrel[g] === 1 ? burnt : solid);
 			ctx.beginPath();
 			ctx.moveTo(x0, height + thick);
 			ctx.lineTo(x1, y1);
@@ -346,9 +451,33 @@ export function createSkyView(
 				ctx.lineWidth = thick;
 				fx.flash[g] = 0;
 			}
+			if (jammed || fx.jamAlertUntil[g] > now) {
+				ctx.globalAlpha = 0.9;
+				ctx.setLineDash(solid);
+				ctx.font = "12px ui-monospace, SFMono-Regular, Menlo, monospace";
+				ctx.fillText("[X]", x1 - 12, y1 - 12);
+				ctx.lineWidth = thick;
+			}
 		}
 		ctx.globalAlpha = 1;
 		ctx.setLineDash(solid);
+	}
+
+	function drawCallouts(now: number): void {
+		if (fx.callouts.length === 0) return;
+		ctx.font = "13px ui-monospace, SFMono-Regular, Menlo, monospace";
+		const baseY = height - 22;
+		for (let i = 0; i < fx.callouts.length; i++) {
+			const entry = fx.callouts[fx.callouts.length - 1 - i];
+			if (!entry) continue;
+			const age = now - entry.atMs;
+			if (age > CALLOUT_LIFE_MS) continue;
+			const fade =
+				age > CALLOUT_LIFE_MS - 1200 ? (CALLOUT_LIFE_MS - age) / 1200 : 1;
+			ctx.globalAlpha = Math.max(0, Math.min(1, fade)) * 0.92;
+			ctx.fillText(`> ${entry.text}`, 18, baseY - i * 18);
+		}
+		ctx.globalAlpha = 1;
 	}
 
 	function drawDebug(lines: readonly string[]): void {
@@ -376,26 +505,70 @@ export function createSkyView(
 			sparkMs = tuning.sparkMs;
 			sparkScale = tuning.sparkScale;
 		},
+		reset() {
+			fx.flash.fill(0);
+			fx.barrelStage.fill(0);
+			fx.jamAlertUntil.fill(-1e9);
+			fx.beltAlertUntil.fill(-1e9);
+			fx.enemyFlashUntil.fill(-1e9);
+			fx.recoilMil = 0;
+			fx.kickAz = 0;
+			fx.kickEl = 0;
+			fx.shakePx = 0;
+			fx.woundFlash = 0;
+			fx.callouts.length = 0;
+			fx.sparks.fill(-1e9);
+			fx.sparkHead = 0;
+			smokeUid.fill(-1);
+			smoke.fill(-1e9);
+		},
 		render(s, alpha, nowMs) {
 			decayFx(fx, Math.max(0, nowMs - lastNow));
 			lastNow = nowMs;
 			fx.now = nowMs;
-			ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+			const sx = fx.shakePx > 0.05 ? Math.sin(nowMs * 0.09) * fx.shakePx : 0;
+			const sy = fx.shakePx > 0.05 ? Math.cos(nowMs * 0.13) * fx.shakePx : 0;
+			ctx.setTransform(dpr, 0, 0, dpr, sx * dpr, sy * dpr);
 			ctx.fillStyle = colors.bg;
-			ctx.fillRect(0, 0, width, height);
+			ctx.fillRect(-8, -8, width + 16, height + 16);
 			ctx.fillStyle = colors.ink;
 			ctx.strokeStyle = colors.ink;
-			const m = s.mount;
-			const az = lerp(m[MOUNT_PREV_AZ], m[MOUNT_AZ], alpha) + fx.kickAz;
-			const el = lerp(m[MOUNT_PREV_EL], m[MOUNT_EL], alpha) + fx.kickEl;
-			aimCamera(cam, az, el, width, height, FOV);
-			drawClouds((s.tick + alpha) * DT);
-			drawHorizon(az);
-			drawFighters(s, alpha);
-			drawTracers(s, alpha);
-			drawSparks(nowMs);
-			drawSight();
-			drawBarrels(s);
+
+			const blend = cockpitEnabled(s.flags)
+				? lerp(s.gunner.prevViewBlend[0], s.gunner.viewBlend[0], alpha)
+				: 0;
+			if (blend < 0.999) {
+				const m = s.mount;
+				const az =
+					lerp(m[MOUNT_PREV_AZ], m[MOUNT_AZ], alpha) +
+					s.gunner.swayAz[0] +
+					fx.kickAz;
+				const el =
+					lerp(m[MOUNT_PREV_EL], m[MOUNT_EL], alpha) +
+					s.gunner.swayEl[0] +
+					fx.kickEl;
+				aimCamera(cam, az, el, width, height, FOV);
+				drawClouds((s.tick + alpha) * DT);
+				drawHorizon(az);
+				drawFighters(s, alpha, nowMs);
+				drawTracers(s, alpha);
+				drawSparks(nowMs);
+				drawCanopyAndCracks(s.gunner.cracks[0]);
+				drawSight();
+				drawBarrels(s, nowMs);
+			}
+			if (blend > 0.001) {
+				renderCockpit(ctx, s, width, height, colors.ink, colors.bg, blend);
+			}
+			ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+			if (fx.woundFlash > 0.01) {
+				ctx.fillStyle = "#ffffff";
+				ctx.globalAlpha = fx.woundFlash * 0.45;
+				ctx.fillRect(0, 0, width, height);
+				ctx.globalAlpha = 1;
+				ctx.fillStyle = colors.ink;
+			}
+			drawCallouts(nowMs);
 			if (view.debugLines) drawDebug(view.debugLines);
 		},
 	};

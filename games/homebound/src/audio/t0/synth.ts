@@ -14,6 +14,7 @@ const SPUTTER_S = 1.5;
 export interface AudioT0 {
 	start(): void;
 	suspend(): void;
+	reset(): void;
 	consume(events: EventBuffer, lastTick: number): void;
 	update(s: Snapshot): void;
 	latencyMs(): number;
@@ -24,6 +25,7 @@ interface Graph {
 	ctx: AudioContext;
 	master: GainNode;
 	engineBus: GainNode;
+	engineDuck: GainNode;
 	engineTone: BiquadFilterNode;
 	bank: SoundBank | null;
 	gunInput: BiquadFilterNode[];
@@ -42,10 +44,12 @@ function buildGraph(ctx: AudioContext): Graph {
 
 	const engineBus = ctx.createGain();
 	engineBus.gain.value = 0.16;
+	const engineDuck = ctx.createGain();
+	engineDuck.gain.value = 1;
 	const engineTone = ctx.createBiquadFilter();
 	engineTone.type = "lowpass";
 	engineTone.frequency.value = 600;
-	engineBus.connect(engineTone).connect(master);
+	engineBus.connect(engineDuck).connect(engineTone).connect(master);
 	BOMBER_ENGINE_HZ.forEach((hz, e) => {
 		const voice = ctx.createGain();
 		voice.gain.value = 0.5;
@@ -101,6 +105,7 @@ function buildGraph(ctx: AudioContext): Graph {
 		ctx,
 		master,
 		engineBus,
+		engineDuck,
 		engineTone,
 		bank: null,
 		gunInput,
@@ -204,32 +209,45 @@ export function createAudioT0(): AudioT0 {
 		enemyCannon(x, y, z, when) {
 			const distance = Math.max(1, Math.hypot(x, y, z));
 			oneShot(
-				g?.bank?.thud,
+				g?.bank?.enemyCannon,
 				Math.min(0.45, 140 / distance),
 				panFor(x, z),
 				when,
 			);
 		},
 		nearMiss(x, _y, z, when) {
-			oneShot(g?.bank?.hit, 0.5, panFor(x, z), when);
+			oneShot(g?.bank?.nearMiss, 0.65, panFor(x, z), when);
 		},
 		tailHit(when) {
-			oneShot(g?.bank?.thud, 0.9, 0, when);
+			oneShot(g?.bank?.tailHit, 0.85, 0, when);
 		},
 		gunnerWounded(_wound, when) {
-			oneShot(g?.bank?.explosion, 0.7, 0, when);
+			oneShot(g?.bank?.grunt, 0.85, 0, when);
+			if (!g) return;
+			const osc = g.ctx.createOscillator();
+			osc.type = "sine";
+			osc.frequency.value = 3400;
+			const gain = g.ctx.createGain();
+			gain.gain.setValueAtTime(0.06, when);
+			gain.gain.exponentialRampToValueAtTime(0.0001, when + 2.2);
+			osc.connect(gain).connect(g.master);
+			osc.start(when);
+			osc.stop(when + 2.25);
 		},
 		callout(when) {
-			oneShot(g?.bank?.hit, 0.25, 0, when);
+			oneShot(g?.bank?.radioClick, 0.45, 0, when);
+			if (!g) return;
+			g.engineDuck.gain.setTargetAtTime(0.5, when, 0.04);
+			g.engineDuck.gain.setTargetAtTime(1, when + 1.2, 0.18);
 		},
 		gunJammed(gun, when) {
-			oneShot(g?.bank?.thud, 0.75, gun === 0 ? -GUN_PAN : GUN_PAN, when);
+			oneShot(g?.bank?.jam, 0.8, gun === 0 ? -GUN_PAN : GUN_PAN, when);
 		},
 		beltLow(gun, when) {
-			oneShot(g?.bank?.hit, 0.45, gun === 0 ? -GUN_PAN : GUN_PAN, when);
+			oneShot(g?.bank?.beltLow, 0.55, gun === 0 ? -GUN_PAN : GUN_PAN, when);
 		},
 		beltEmpty(gun, when) {
-			oneShot(g?.bank?.hit, 0.65, gun === 0 ? -GUN_PAN : GUN_PAN, when);
+			oneShot(g?.bank?.beltEmpty, 0.7, gun === 0 ? -GUN_PAN : GUN_PAN, when);
 		},
 	};
 
@@ -251,6 +269,19 @@ export function createAudioT0(): AudioT0 {
 		},
 		suspend() {
 			g?.ctx.suspend().catch(() => undefined);
+		},
+		reset() {
+			if (!g) return;
+			const now = g.ctx.currentTime;
+			g.sputterUntil.fill(0);
+			g.gunStage.fill(0);
+			g.engineBus.gain.setTargetAtTime(0.16, now, 0.1);
+			g.engineDuck.gain.setTargetAtTime(1, now, 0.05);
+			g.engineTone.frequency.setTargetAtTime(600, now, 0.1);
+			for (const gain of g.fighterGain) gain.gain.setTargetAtTime(0, now, 0.04);
+			for (const filter of g.gunInput) {
+				filter.frequency.setTargetAtTime(STAGE_CUTOFF[0], now, 0.04);
+			}
 		},
 		consume(events, tick) {
 			if (!g || g.ctx.state !== "running") return;
