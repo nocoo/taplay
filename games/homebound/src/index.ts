@@ -1,3 +1,4 @@
+import { createAudioT0 } from "./audio/t0/synth";
 import { createDesktopInput } from "./input/desktop";
 import type { MountOptions } from "./public-api";
 import {
@@ -28,11 +29,13 @@ function debugLines(
 	frames: ReturnType<typeof createPerfWindow>,
 	sim: ReturnType<typeof createPerfWindow>,
 	fps: number,
+	audioLatencyMs: number,
 ): string[] {
 	const g = w.guns;
 	return [
 		`FPS ${fps.toFixed(0)} · FRAME p95 ${percentile(frames, 0.95).toFixed(2)} ms p99 ${percentile(frames, 0.99).toFixed(2)} ms · STEP p99 ${percentile(sim, 0.99).toFixed(3)} ms`,
 		`HEAT L ${g.heat[0]?.toFixed(2)} R ${g.heat[1]?.toFixed(2)} · BARREL L ${g.barrel[0] ? "BURNT" : "OK"} R ${g.barrel[1] ? "BURNT" : "OK"}`,
+		`AUDIO OUTPUT LATENCY ${audioLatencyMs.toFixed(1)} ms`,
 		`TICK ${w.tick} · BULLETS ${w.bullets.count} · WAVE ${w.director[DIR_WAVE]} · SHOTS ${w.stats[STAT.shots]} · HITS ${w.stats[STAT.hits]} · KILLS ${w.stats[STAT.kills]} · DROPPED ${w.events.dropped}`,
 	];
 }
@@ -52,6 +55,7 @@ export function mount(el: HTMLElement, opts: MountOptions = {}): () => void {
 	const world = createWorld(opts.seed ?? randomSeed());
 	const snapshot = snapshotOf(world);
 	const cmd = createCommand();
+	const audio = createAudioT0();
 	const clock = createFrameClock(performance.now());
 	const frames = createPerfWindow(600);
 	const sim = createPerfWindow(600);
@@ -67,12 +71,20 @@ export function mount(el: HTMLElement, opts: MountOptions = {}): () => void {
 		onLockChange: (locked) => {
 			paused = !locked;
 			overlay.setVisible(!locked);
-			if (locked) resetFrameClock(clock, performance.now());
+			if (locked) {
+				resetFrameClock(clock, performance.now());
+				audio.start();
+			} else {
+				audio.suspend();
+			}
 		},
 	});
 	const overlay = createOverlay(root, {
 		ink: PALETTES[palette].ink,
-		onStart: () => input.requestLock(),
+		onStart: () => {
+			audio.start();
+			input.requestLock();
+		},
 		onExit: opts.onExit,
 	});
 
@@ -108,15 +120,19 @@ export function mount(el: HTMLElement, opts: MountOptions = {}): () => void {
 			alpha = frameAlpha(clock);
 		}
 		view.consume(world.events, now);
+		audio.consume(world.events, world.tick);
 		clearEvents(world.events);
 		view.render(snapshot, alpha, now);
+		audio.update(snapshot);
 		pushSample(frames, performance.now() - t0);
 		frameCount++;
 		if (now - fpsWindowStart >= 500) {
 			fps = (frameCount * 1000) / (now - fpsWindowStart);
 			frameCount = 0;
 			fpsWindowStart = now;
-			view.debugLines = showDebug ? debugLines(world, frames, sim, fps) : null;
+			view.debugLines = showDebug
+				? debugLines(world, frames, sim, fps, audio.latencyMs())
+				: null;
 		}
 	};
 	raf = requestAnimationFrame(frame);
@@ -127,6 +143,7 @@ export function mount(el: HTMLElement, opts: MountOptions = {}): () => void {
 		document.removeEventListener("visibilitychange", onVisibility);
 		window.removeEventListener("keydown", onKey);
 		input.dispose();
+		audio.dispose();
 		overlay.dispose();
 		root.remove();
 	};
