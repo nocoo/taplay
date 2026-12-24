@@ -2,6 +2,7 @@ import { DT, GUN, MIL } from "../../content/tunables";
 import type { Command } from "../commands";
 import { EV, emitEvent } from "../events";
 import { mountBasis } from "../math";
+import { TUNE } from "../tuning";
 import { MOUNT_AZ, MOUNT_EL, STAT, type World } from "../world";
 import { spawnBullet } from "./ballistics";
 import { kickMount } from "./mount";
@@ -22,12 +23,16 @@ export function heatStage(heat: number): number {
 	return 0;
 }
 
-export function spreadMil(heat: number, barrelDamaged: boolean): number {
-	let mil = GUN.spreadBaseMil;
+export function spreadMil(
+	heat: number,
+	barrelDamaged: boolean,
+	baseMil: number = GUN.spreadBaseMil,
+): number {
+	let mil = baseMil;
 	if (heat > GUN.spreadHeatStart) {
 		mil +=
 			((heat - GUN.spreadHeatStart) / (1 - GUN.spreadHeatStart)) *
-			(GUN.spreadMaxMil - GUN.spreadBaseMil);
+			(GUN.spreadMaxMil - baseMil);
 	}
 	return barrelDamaged ? mil + GUN.barrelDamageMil : mil;
 }
@@ -39,7 +44,14 @@ function fireRound(w: World, g: number, lead: number): void {
 	const tracer = shot % GUN.tracerEvery === 0;
 	const u = (0.5 + shot * R2_A1) % 1;
 	const v = (0.5 + shot * R2_A2) % 1;
-	const r = Math.sqrt(u) * spreadMil(guns.heat[g], guns.barrel[g] === 1) * MIL;
+	const r =
+		Math.sqrt(u) *
+		spreadMil(
+			guns.heat[g],
+			guns.barrel[g] === 1,
+			w.tuning[TUNE.spreadBaseMil],
+		) *
+		MIL;
 	const ox = r * Math.cos(TWO_PI * v);
 	const oy = r * Math.sin(TWO_PI * v);
 	let dx = basis[0] + basis[3] * ox + basis[6] * oy;
@@ -68,7 +80,7 @@ function fireRound(w: World, g: number, lead: number): void {
 	);
 	w.stats[STAT.shots]++;
 	if (tracer) w.stats[STAT.tracers]++;
-	kickMount(w, GUN.recoilMil * MIL);
+	kickMount(w, w.tuning[TUNE.recoilMil] * MIL);
 }
 
 export function updateGuns(w: World, cmd: Command): void {
@@ -88,7 +100,8 @@ export function updateGuns(w: World, cmd: Command): void {
 			if (cool < phase) cool = phase;
 		}
 		guns.cool[g] = cool;
-		heat += ((cmd.fire ? GUN.heatRise : 0) - GUN.heatCool * heat) * DT;
+		heat +=
+			((cmd.fire ? w.tuning[TUNE.heatRise] : 0) - GUN.heatCool * heat) * DT;
 		heat = heat < 0 ? 0 : heat > 1 ? 1 : heat;
 		guns.heat[g] = heat;
 		if (heat >= 1) guns.barrel[g] = 1;

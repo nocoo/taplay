@@ -3,6 +3,7 @@ import { type LegState, PATTERNS } from "../../content/patterns";
 import { DT, FIGHTER_AI, NERVE, SIM_HZ, WORLD } from "../../content/tunables";
 import { clamp } from "../math";
 import { nextFloat, nextRange, RNG } from "../rng";
+import { TUNE } from "../tuning";
 import { AI, DIR_NEXT_UID, HERMITE_STRIDE, STAT, type World } from "../world";
 
 const LEG_STATE: Readonly<Record<LegState, number>> = {
@@ -36,9 +37,10 @@ function beginLeg(w: World, i: number, leg: number, state: number): void {
 	const spec = PATTERNS[f.pattern[i]].legs[leg];
 	const m = f.mirror[i];
 	const s = f.speed[i];
-	const tx = m * (spec.to[0] + jitter(w, spec.jitter[0]));
-	const ty = spec.to[1] + jitter(w, spec.jitter[1]);
-	const tz = spec.to[2] + jitter(w, spec.jitter[2]);
+	const r = w.tuning[TUNE.patternRangeScale];
+	const tx = m * (spec.to[0] * r + jitter(w, spec.jitter[0]));
+	const ty = spec.to[1] * r + jitter(w, spec.jitter[1]);
+	const tz = spec.to[2] * r + jitter(w, spec.jitter[2]);
 	const tvx = m * spec.vel[0] * s;
 	const tvy = spec.vel[1] * s;
 	const tvz = spec.vel[2] * s;
@@ -129,8 +131,10 @@ export function spawnFighter(
 	const type = FIGHTER_TYPES[typeIndex];
 	const pattern = PATTERNS[patternIndex];
 	const speed =
-		nextRange(w.rng, RNG.ai, type.airspeed[0], type.airspeed[1]) /
-		FIGHTER_AI.referenceAirspeed;
+		(nextRange(w.rng, RNG.ai, type.airspeed[0], type.airspeed[1]) /
+			FIGHTER_AI.referenceAirspeed) *
+		w.tuning[TUNE.patternSpeedScale];
+	const r = w.tuning[TUNE.patternRangeScale];
 	const sp = pattern.spawn;
 	const sj = pattern.spawnJitter;
 	f.alive[i] = 1;
@@ -139,9 +143,9 @@ export function spawnFighter(
 	f.pattern[i] = patternIndex;
 	f.mirror[i] = mirror;
 	f.speed[i] = speed;
-	f.px[i] = mirror * (sp[0] + jitter(w, sj[0]));
-	f.py[i] = sp[1] + jitter(w, sj[1]);
-	f.pz[i] = sp[2] + jitter(w, sj[2]);
+	f.px[i] = mirror * (sp[0] * r + jitter(w, sj[0]));
+	f.py[i] = sp[1] * r + jitter(w, sj[1]);
+	f.pz[i] = sp[2] * r + jitter(w, sj[2]);
 	f.qx[i] = f.px[i];
 	f.qy[i] = f.py[i];
 	f.qz[i] = f.pz[i];

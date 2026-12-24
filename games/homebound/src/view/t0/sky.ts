@@ -47,10 +47,17 @@ export const PALETTES = {
 
 export type PaletteName = keyof typeof PALETTES;
 
+export interface SkyTuning {
+	tracerStreakMs: number;
+	sparkMs: number;
+	sparkScale: number;
+}
+
 export interface SkyView {
 	resize(width: number, height: number, dpr: number): void;
 	consume(events: EventBuffer, nowMs: number): void;
 	render(s: Snapshot, alpha: number, nowMs: number): void;
+	setTuning(tuning: SkyTuning): void;
 	debugLines: readonly string[] | null;
 }
 
@@ -85,6 +92,9 @@ export function createSkyView(
 	let height = 1;
 	let dpr = 1;
 	let lastNow = 0;
+	let tracerStreakS = TRACER_STREAK_S;
+	let sparkMs = SPARK_MS;
+	let sparkScale = 1;
 	const solid: number[] = [];
 	const burnt = [0, 0];
 	const smoke = new Float64Array(CAPACITY.fighters * SMOKE_SAMPLES * 4);
@@ -262,9 +272,9 @@ export function createSkyView(
 					hx,
 					hy,
 					hz,
-					hx - b.vx[i] * TRACER_STREAK_S,
-					hy - b.vy[i] * TRACER_STREAK_S,
-					hz - b.vz[i] * TRACER_STREAK_S,
+					hx - b.vx[i] * tracerStreakS,
+					hy - b.vy[i] * tracerStreakS,
+					hz - b.vz[i] * tracerStreakS,
 					p,
 				)
 			) {
@@ -281,9 +291,9 @@ export function createSkyView(
 		ctx.beginPath();
 		for (let i = 0; i < SPARK_SLOTS; i++) {
 			const o = i * 5;
-			if (now - sp[o + 3] > SPARK_MS) continue;
+			if (now - sp[o + 3] > sparkMs) continue;
 			if (!projectPoint(cam, sp[o], sp[o + 1], sp[o + 2], p)) continue;
-			const r = 5 * sp[o + 4];
+			const r = 5 * sparkScale * sp[o + 4];
 			ctx.moveTo(p[0] - r, p[1]);
 			ctx.lineTo(p[0] + r, p[1]);
 			ctx.moveTo(p[0], p[1] - r);
@@ -360,6 +370,11 @@ export function createSkyView(
 		consume(events, nowMs) {
 			fx.now = nowMs;
 			dispatchViewEvents(fx, events);
+		},
+		setTuning(tuning) {
+			tracerStreakS = tuning.tracerStreakMs * 0.001;
+			sparkMs = tuning.sparkMs;
+			sparkScale = tuning.sparkScale;
 		},
 		render(s, alpha, nowMs) {
 			decayFx(fx, Math.max(0, nowMs - lastNow));

@@ -2,6 +2,7 @@ import { ZONE_COUNT } from "../content/fighters";
 import { CAPACITY, DIRECTOR, GUN, SIM_HZ } from "../content/tunables";
 import { createEventBuffer, type EventBuffer } from "./events";
 import { createRngState, seedRng } from "./rng";
+import { createTuning } from "./tuning";
 
 export const AI = {
 	approach: 0,
@@ -114,6 +115,7 @@ export interface World {
 	readonly fighters: Fighters;
 	readonly director: Int32Array;
 	readonly stats: Uint32Array;
+	readonly tuning: Float64Array;
 	readonly events: EventBuffer;
 	readonly hashViews: readonly Uint8Array[];
 }
@@ -215,6 +217,7 @@ export function createWorld(seed: number): World {
 		fighters,
 		director,
 		stats,
+		tuning: createTuning(),
 		events: createEventBuffer(CAPACITY.events),
 		hashViews,
 	};

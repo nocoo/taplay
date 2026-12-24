@@ -636,7 +636,7 @@ function frame(now: number) {
 | 视觉 | 不画座舱玻璃框、太阳、结霜、裂纹、内话条 | M1/M2；第 10 节 M0 第 4 条只列了投影、地平线、准星、曳光弹、枪管亮度 |
 | 额外的视觉 | 加了一层云点阵（以 75 m/s 向后飘）作为运动参照；地平线按 7600 m 高度下沉 49 mil | 纯表现层，view 自带确定性伪随机，不进 sim |
 | React 外壳 | M0 没有简报和结算；开始/暂停层是 `runtime/overlay.ts` 里的原生 DOM；包目前**零运行时依赖** | react（peer）等 M1 外壳落地时再加，不提前声明 |
-| 调试面板 | `mount` 的 `debug` 选项（门户在 dev 构建里传 `import.meta.env.DEV`），`` ` `` 切换；显示帧 CPU p95/p99、单步 p99、音频输出延迟、热量和战果 | 第 5 节；试玩时可以直接读性能数字 |
+| 调试面板 | `mount` 的 `debug` 选项（门户在 dev 构建里传 `import.meta.env.DEV`），`` ` `` 切换性能/战果叠层，`T` 或暂停界面按钮打开调参面板（碰撞/速度/距离/近失/散布/后坐/升温/枪架弹簧/灵敏度/曳光/火花，持久化到 `localStorage` `taplay.homebound.debug-tuning.v1`，支持 `COPY JSON` 和 `RESET`） | 第 5 节；试玩时可直接调手感并读性能数字 |
 | 输入灵敏度 | 鼠标 1 count = 800 µrad；sim 收到的是整数 µrad，小数部分留到下一 tick | 命令是整数，回放可以精确存成 JSON |
 | 门户 | `/play/<id>` 由 `apps/web/src/viewmodels/route.ts` 解析，`use-game-host.ts` 动态 import 并调用 `mount`；游戏 chunk 单独打包 | 9.5 |
 

@@ -7,6 +7,7 @@ export interface DesktopInputOptions {
 
 export interface DesktopInput {
 	drain(out: Command): void;
+	setSensitivity(urad: number): void;
 	isLocked(): boolean;
 	requestLock(): void;
 	releaseLock(): void;
@@ -21,11 +22,12 @@ export function createDesktopInput(
 	let aimY = 0;
 	let fire = false;
 	let locked = false;
+	let sensitivity = opts.sensitivityUrad;
 
 	const onMove = (event: MouseEvent) => {
 		if (!locked) return;
-		aimX += event.movementX * opts.sensitivityUrad;
-		aimY -= event.movementY * opts.sensitivityUrad;
+		aimX += event.movementX * sensitivity;
+		aimY -= event.movementY * sensitivity;
 	};
 	const onDown = (event: MouseEvent) => {
 		if (locked && event.button === 0) fire = true;
@@ -59,6 +61,9 @@ export function createDesktopInput(
 			out.aimDx = dx;
 			out.aimDy = dy;
 			out.fire = fire;
+		},
+		setSensitivity(urad) {
+			sensitivity = urad;
 		},
 		isLocked: () => locked,
 		requestLock() {

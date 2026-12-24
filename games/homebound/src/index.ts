@@ -9,6 +9,15 @@ import {
 } from "./runtime/clock";
 import { createOverlay } from "./runtime/overlay";
 import { createPerfWindow, percentile, pushSample } from "./runtime/perf";
+import {
+	applyTuningToSim,
+	clearDebugTuning,
+	type DebugTuning,
+	DEFAULT_DEBUG_TUNING,
+	loadDebugTuning,
+	saveDebugTuning,
+} from "./runtime/tuning";
+import { createTuningPanel, type TuningPanel } from "./runtime/tuning-panel";
 import { createCommand } from "./sim/commands";
 import { clearEvents } from "./sim/events";
 import { snapshotOf } from "./sim/snapshot";
@@ -17,8 +26,6 @@ import { createWorld, DIR_WAVE, STAT, type World } from "./sim/world";
 import { createSkyView, PALETTES } from "./view/t0/sky";
 
 export type { MountOptions };
-
-const SENSITIVITY_URAD = 800;
 
 function randomSeed(): number {
 	return crypto.getRandomValues(new Uint32Array(1))[0] ?? 1;
@@ -59,6 +66,10 @@ export function mount(el: HTMLElement, opts: MountOptions = {}): () => void {
 	const clock = createFrameClock(performance.now());
 	const frames = createPerfWindow(600);
 	const sim = createPerfWindow(600);
+	const storage = opts.debug ? window.localStorage : null;
+	const tuning = opts.debug
+		? loadDebugTuning(storage)
+		: { ...DEFAULT_DEBUG_TUNING };
 	let paused = true;
 	let alpha = 0;
 	let showDebug = false;
@@ -67,11 +78,12 @@ export function mount(el: HTMLElement, opts: MountOptions = {}): () => void {
 	let fps = 0;
 
 	const input = createDesktopInput(canvas, {
-		sensitivityUrad: SENSITIVITY_URAD,
+		sensitivityUrad: tuning.sensitivityUrad,
 		onLockChange: (locked) => {
 			paused = !locked;
 			overlay.setVisible(!locked);
 			if (locked) {
+				tuningPanel?.setOpen(false);
 				resetFrameClock(clock, performance.now());
 				audio.start();
 			} else {
@@ -79,14 +91,52 @@ export function mount(el: HTMLElement, opts: MountOptions = {}): () => void {
 			}
 		},
 	});
+
+	const applyTuning = (next: DebugTuning) => {
+		applyTuningToSim(world.tuning, next);
+		view.setTuning({
+			tracerStreakMs: next.tracerStreakMs,
+			sparkMs: next.sparkMs,
+			sparkScale: next.sparkScale,
+		});
+		input.setSensitivity(next.sensitivityUrad);
+	};
+	applyTuning(tuning);
+
+	let tuningPanel: TuningPanel | null = null;
+	const toggleTuning = () => {
+		if (!tuningPanel) return;
+		const nextOpen = !tuningPanel.isOpen();
+		if (nextOpen && input.isLocked()) input.releaseLock();
+		tuningPanel.setOpen(nextOpen);
+	};
+
 	const overlay = createOverlay(root, {
 		ink: PALETTES[palette].ink,
 		onStart: () => {
+			tuningPanel?.setOpen(false);
 			audio.start();
 			input.requestLock();
 		},
 		onExit: opts.onExit,
+		onToggleTuning: opts.debug ? toggleTuning : undefined,
 	});
+
+	if (opts.debug) {
+		tuningPanel = createTuningPanel(root, {
+			ink: PALETTES[palette].ink,
+			initial: tuning,
+			onChange: (next) => {
+				applyTuning(next);
+				saveDebugTuning(storage, next);
+			},
+			onReset: () => {
+				clearDebugTuning(storage);
+				applyTuning({ ...DEFAULT_DEBUG_TUNING });
+			},
+			onClose: () => tuningPanel?.setOpen(false),
+		});
+	}
 
 	const resize = () => {
 		const rect = root.getBoundingClientRect();
@@ -100,7 +150,9 @@ export function mount(el: HTMLElement, opts: MountOptions = {}): () => void {
 		if (document.hidden) input.releaseLock();
 	};
 	const onKey = (event: KeyboardEvent) => {
-		if (opts.debug && event.code === "Backquote") showDebug = !showDebug;
+		if (!opts.debug) return;
+		if (event.code === "Backquote") showDebug = !showDebug;
+		else if (event.code === "KeyT") toggleTuning();
 	};
 	document.addEventListener("visibilitychange", onVisibility);
 	window.addEventListener("keydown", onKey);
@@ -144,6 +196,7 @@ export function mount(el: HTMLElement, opts: MountOptions = {}): () => void {
 		window.removeEventListener("keydown", onKey);
 		input.dispose();
 		audio.dispose();
+		tuningPanel?.dispose();
 		overlay.dispose();
 		root.remove();
 	};

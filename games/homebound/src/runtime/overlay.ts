@@ -7,6 +7,7 @@ export interface OverlayOptions {
 	ink: string;
 	onStart: () => void;
 	onExit?: () => void;
+	onToggleTuning?: () => void;
 }
 
 const LINES = [
@@ -55,17 +56,34 @@ export function createOverlay(
 		panel.append(row);
 	}
 
-	if (opts.onExit) {
-		const onExit = opts.onExit;
-		const exit = document.createElement("button");
-		exit.type = "button";
-		exit.textContent = "LEAVE RANGE";
-		exit.style.cssText = `margin-top:22px;background:none;border:1px solid ${opts.ink};color:inherit;font:inherit;padding:6px 14px;cursor:pointer`;
-		exit.addEventListener("click", (event) => {
-			event.stopPropagation();
-			onExit();
-		});
-		panel.append(exit);
+	if (opts.onToggleTuning || opts.onExit) {
+		const actions = document.createElement("div");
+		actions.style.cssText = "display:flex;gap:12px;margin-top:22px";
+		if (opts.onToggleTuning) {
+			const onToggleTuning = opts.onToggleTuning;
+			const btn = document.createElement("button");
+			btn.type = "button";
+			btn.textContent = "DEBUG TUNING [ T ]";
+			btn.style.cssText = `background:none;border:1px solid ${opts.ink};color:inherit;font:inherit;padding:6px 14px;cursor:pointer`;
+			btn.addEventListener("click", (event) => {
+				event.stopPropagation();
+				onToggleTuning();
+			});
+			actions.appendChild(btn);
+		}
+		if (opts.onExit) {
+			const onExit = opts.onExit;
+			const exit = document.createElement("button");
+			exit.type = "button";
+			exit.textContent = "LEAVE RANGE";
+			exit.style.cssText = `background:none;border:1px solid ${opts.ink};color:inherit;font:inherit;padding:6px 14px;cursor:pointer`;
+			exit.addEventListener("click", (event) => {
+				event.stopPropagation();
+				onExit();
+			});
+			actions.appendChild(exit);
+		}
+		panel.appendChild(actions);
 	}
 
 	panel.addEventListener("click", opts.onStart);

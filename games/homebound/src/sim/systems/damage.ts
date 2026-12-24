@@ -1,11 +1,11 @@
 import { FIGHTER_TYPES, ZONE, ZONE_COUNT } from "../../content/fighters";
 import { CAPACITY, GUN, NERVE } from "../../content/tunables";
 import { DESTROYED_BY_TOTAL, EV, emitEvent } from "../events";
+import { TUNE } from "../tuning";
 import { AI, STAT, type World } from "../world";
 import { removeBullet } from "./ballistics";
 import { beginBreak, isAttacking } from "./fighters-ai";
 
-const NEAR2 = NERVE.nearMissRadius * NERVE.nearMissRadius;
 const centers = new Float64Array(CAPACITY.fighters * ZONE_COUNT * 3);
 const collidable = new Uint8Array(CAPACITY.fighters);
 
@@ -133,6 +133,10 @@ function applyHit(
 export function resolveHits(w: World): void {
 	const b = w.bullets;
 	const f = w.fighters;
+	const hitboxScale = w.tuning[TUNE.hitboxScale];
+	const nearRadius = w.tuning[TUNE.nearMissRadius];
+	const near2 = nearRadius * nearRadius;
+	const nearNerve = w.tuning[TUNE.nearMissNerve];
 	prepareSpheres(w);
 	for (let bi = b.count - 1; bi >= 0; bi--) {
 		let bestT = 2;
@@ -156,9 +160,9 @@ export function resolveHits(w: World): void {
 			const cy = ay + dy * t;
 			const cz = az + dz * t;
 			const closest2 = cx * cx + cy * cy + cz * cz;
-			if (closest2 > NEAR2) continue;
+			if (closest2 > near2) continue;
 			if ((mask & (1 << fi)) === 0) near |= 1 << fi;
-			const bound = FIGHTER_TYPES[f.type[fi]].boundRadius;
+			const bound = FIGHTER_TYPES[f.type[fi]].boundRadius * hitboxScale;
 			if (closest2 > bound * bound || dd === 0) continue;
 			const spheres = FIGHTER_TYPES[f.type[fi]].spheres;
 			for (let z = 0; z < ZONE_COUNT; z++) {
@@ -166,7 +170,7 @@ export function resolveHits(w: World): void {
 				const ox = ax - centers[co];
 				const oy = ay - centers[co + 1];
 				const oz = az - centers[co + 2];
-				const r = spheres[z * 4 + 3];
+				const r = spheres[z * 4 + 3] * hitboxScale;
 				const c = ox * ox + oy * oy + oz * oz - r * r;
 				const half = ox * dx + oy * dy + oz * dz;
 				let hit = -1;
@@ -188,7 +192,7 @@ export function resolveHits(w: World): void {
 				if ((near & (1 << fi)) === 0 || fi === bestF) continue;
 				if (collidable[fi] === 0) continue;
 				w.stats[STAT.nearMisses]++;
-				shakeNerve(w, fi, NERVE.nearMiss);
+				shakeNerve(w, fi, nearNerve);
 			}
 		}
 		if (bestF >= 0) {

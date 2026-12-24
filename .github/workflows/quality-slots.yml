@@ -198,6 +198,7 @@ jobs:
             games/homebound/src/audio/t0/feedback.ts
             games/homebound/src/runtime/clock.ts
             games/homebound/src/runtime/perf.ts
+            games/homebound/src/runtime/tuning.ts
           exclude-globs: |
             **/*.test.ts
             **/*.d.ts
