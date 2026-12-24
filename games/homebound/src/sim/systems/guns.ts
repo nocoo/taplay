@@ -2,7 +2,7 @@ import { DT, GUN, MIL } from "../../content/tunables";
 import type { Command } from "../commands";
 import { FLAG, hasFlag } from "../config";
 import { EV, emitEvent } from "../events";
-import { mountBasis } from "../math";
+import { detCos, detSin, mountBasis } from "../math";
 import { TUNE } from "../tuning";
 import { JAM, MOUNT_AZ, MOUNT_EL, RELOAD, STAT, type World } from "../world";
 import { spawnBullet } from "./ballistics";
@@ -67,8 +67,8 @@ function fireRound(
 			w.tuning[TUNE.spreadBaseMil],
 		) *
 		MIL;
-	const ox = r * Math.cos(TWO_PI * v);
-	const oy = r * Math.sin(TWO_PI * v);
+	const ox = r * detCos(TWO_PI * v);
+	const oy = r * detSin(TWO_PI * v);
 	let dx = basis[0] + basis[3] * ox + basis[6] * oy;
 	let dy = basis[1] + basis[4] * ox + basis[7] * oy;
 	let dz = basis[2] + basis[5] * ox + basis[8] * oy;

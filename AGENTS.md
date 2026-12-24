@@ -14,7 +14,7 @@
 ## Game Package Pitfalls
 - `games/homebound` turns off `noUncheckedIndexedAccess` for its SoA typed-array code; the portal type-checks it only through `src/public-api.d.ts` (`types` export condition), kept in sync by `test/public-api.test.ts`.
 - `tsconfig.sim.json` type-checks `src/sim` + `src/content` without DOM libs; layering, host-API bans and hot-path allocation are enforced by `test/architecture.test.ts` and `test/zero-alloc.test.ts`.
-- Golden replay hashes are canonical under Bun/JSC (sim uses `Math.sin/cos`); replay JSON is excluded from `bun fmt`.
+- Sim uses deterministic Cody-Waite trig (`detSin`/`detCos` in `src/sim/math.ts`) so golden replay hashes match across platforms and JS engines; replay JSON is excluded from `bun fmt`.
 
 ## Local Development & Verification
 - Enable repo hooks once after cloning: `git config core.hooksPath .githooks`
