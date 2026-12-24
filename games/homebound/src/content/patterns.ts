@@ -13,6 +13,7 @@ export interface AttackPattern {
 	readonly id: string;
 	readonly weight: number;
 	readonly canReattack: boolean;
+	readonly canAbort: boolean;
 	readonly threatCost: number;
 	readonly spawn: Vec3;
 	readonly spawnJitter: Vec3;
@@ -33,6 +34,7 @@ export const A1_TAIL_CHASE: AttackPattern = {
 	id: "A1",
 	weight: 0.6,
 	canReattack: true,
+	canAbort: true,
 	threatCost: 1,
 	spawn: [60, 10, 1150],
 	spawnJitter: [40, 40, 50],
@@ -59,6 +61,7 @@ export const A5_CROSSING: AttackPattern = {
 	id: "A5",
 	weight: 0.4,
 	canReattack: true,
+	canAbort: true,
 	threatCost: 0.8,
 	spawn: [640, 50, 620],
 	spawnJitter: [60, 45, 50],
@@ -95,6 +98,7 @@ export const A2_HIGH_DIVE: AttackPattern = {
 	id: "A2",
 	weight: 0,
 	canReattack: true,
+	canAbort: true,
 	threatCost: 1,
 	spawn: [75, 480, 680],
 	spawnJitter: [40, 35, 40],
@@ -131,6 +135,7 @@ export const A3_LOW_CLIMB: AttackPattern = {
 	id: "A3",
 	weight: 0,
 	canReattack: true,
+	canAbort: true,
 	threatCost: 1,
 	spawn: [65, -420, 680],
 	spawnJitter: [40, 35, 40],
@@ -167,6 +172,7 @@ export const A4_HEAD_ON_EXIT: AttackPattern = {
 	id: "A4",
 	weight: 0,
 	canReattack: false,
+	canAbort: false,
 	threatCost: 0.5,
 	spawn: [30, 58, 70],
 	spawnJitter: [25, 16, 15],
@@ -197,6 +203,7 @@ export const A6_FEINT: AttackPattern = {
 	id: "A6",
 	weight: 0,
 	canReattack: false,
+	canAbort: false,
 	threatCost: 0.4,
 	spawn: [70, 30, 1150],
 	spawnJitter: [40, 30, 40],

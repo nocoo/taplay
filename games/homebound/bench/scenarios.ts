@@ -1,12 +1,21 @@
 import { heapStats } from "bun:jsc";
 
-import { CAPACITY, GUN } from "../src/content/tunables";
+import { PATTERN } from "../src/content/patterns";
+import { CAPACITY, GUN, MISSION_PHASE } from "../src/content/tunables";
 import { type Command, createCommand } from "../src/sim/commands";
+import { ALL_M1_FLAGS, MODE } from "../src/sim/config";
 import { clearEvents } from "../src/sim/events";
 import { step } from "../src/sim/step";
 import { spawnBullet } from "../src/sim/systems/ballistics";
 import { spawnFighter, updateFighters } from "../src/sim/systems/fighters-ai";
-import { createWorld, type World } from "../src/sim/world";
+import {
+	CREW_COOLDOWN,
+	CREW_LAST_PHASE,
+	createWorld,
+	MIS_PHASE,
+	WOUND,
+	type World,
+} from "../src/sim/world";
 
 export interface Scenario {
 	world: World;
@@ -14,13 +23,30 @@ export interface Scenario {
 	restore(): void;
 }
 
+const WORST_PATTERNS = [PATTERN.a1, PATTERN.a2, PATTERN.a3, PATTERN.a5];
+
 export function worstCaseScenario(seed: number): Scenario {
-	const w = createWorld(seed);
-	for (let i = 0; i < CAPACITY.fighters; i++)
-		spawnFighter(w, 0, i % 2, i % 4 < 2 ? 1 : -1);
+	const w = createWorld(seed, { mode: MODE.mission, flags: ALL_M1_FLAGS });
+	w.mission[MIS_PHASE] = MISSION_PHASE.egress;
+	w.crew[CREW_LAST_PHASE] = MISSION_PHASE.egress;
+	for (let i = 0; i < CAPACITY.fighters; i++) {
+		spawnFighter(
+			w,
+			i % 2,
+			WORST_PATTERNS[i % WORST_PATTERNS.length] ?? PATTERN.a1,
+			i % 4 < 2 ? 1 : -1,
+		);
+	}
 	for (let t = 0; t < 120 * 7; t++) updateFighters(w);
 	const f = w.fighters;
 	f.nerve.fill(1000);
+	f.spotted.fill(1);
+	f.spotReadyTick.fill(0);
+	w.crew[CREW_COOLDOWN] = 0;
+	w.gunner.wound[0] = WOUND.light;
+	// Keep exposure below KIA during multi-step retention checks while exercising TailHit + EnemyFiring.
+	w.gunner.exposure[0] = -100;
+	w.gunner.nextTailHit[0] = -99.95;
 	let k = 0;
 	while (w.bullets.count < CAPACITY.bullets) {
 		const target = k % CAPACITY.fighters;

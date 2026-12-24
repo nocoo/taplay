@@ -1,8 +1,15 @@
 import { writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 
+import { MISSION, SIM_HZ } from "../src/content/tunables";
 import { type Command, createCommand } from "../src/sim/commands";
-import { type GameMode, MODE, RANGE_DEFAULT_FLAGS } from "../src/sim/config";
+import {
+	ALL_M1_FLAGS,
+	type GameMode,
+	M1_DEFAULT_FLAGS,
+	MODE,
+	RANGE_DEFAULT_FLAGS,
+} from "../src/sim/config";
 import { clearEvents } from "../src/sim/events";
 import {
 	createRecorder,
@@ -13,10 +20,22 @@ import {
 } from "../src/sim/replay";
 import { step } from "../src/sim/step";
 import { tuningToObject } from "../src/sim/tuning";
-import { createWorld, type World } from "../src/sim/world";
-import { createAimBot, SHARP_BOT, SPRAY_BOT } from "../test/bots/aim-bot";
+import {
+	createWorld,
+	MIS_OUTCOME,
+	OUTCOME,
+	type World,
+} from "../src/sim/world";
+import {
+	createAimBot,
+	EXPERT_BOT,
+	SHARP_BOT,
+	SPRAY_BOT,
+} from "../test/bots/aim-bot";
 
 type Driver = (w: World, cmd: Command) => void;
+
+const MISSION_TICKS = MISSION.phaseSeconds.reduce((a, b) => a + b, 0) * SIM_HZ;
 
 function sweepDriver(): Driver {
 	return (w, cmd) => {
@@ -79,6 +98,37 @@ const SCENARIOS: {
 			return (w, cmd) => bot.decide(w, cmd);
 		},
 	},
+	{
+		name: "m1-default",
+		seed: 404,
+		mode: MODE.mission,
+		flags: M1_DEFAULT_FLAGS,
+		ticks: MISSION_TICKS,
+		note: "Full 5-phase M1 mission with default flags (enemyFire + barrelBurn) driven by expert bot",
+		driver: () => {
+			const bot = createAimBot(EXPERT_BOT);
+			return (w, cmd) => bot.decide(w, cmd);
+		},
+	},
+	{
+		name: "m1-all-flags",
+		seed: 505,
+		mode: MODE.mission,
+		flags: ALL_M1_FLAGS,
+		ticks: MISSION_TICKS,
+		note: "Full 5-phase M1 mission with all mechanic flags (enemyFire + barrelBurn + ammo + jams) exercising cockpit jams and reloads",
+		driver: () => {
+			const bot = createAimBot({
+				...SPRAY_BOT,
+				fireConeMil: 50,
+				fireRange: 1200,
+				useCockpit: true,
+				dropBreaking: true,
+				seed: 505,
+			});
+			return (w, cmd) => bot.decide(w, cmd);
+		},
+	},
 ];
 
 for (const scenario of SCENARIOS) {
@@ -89,11 +139,16 @@ for (const scenario of SCENARIOS) {
 	const cmd = createCommand();
 	const drive = scenario.driver();
 	const recorder = createRecorder();
+	let ranTicks = 0;
 	for (let t = 0; t < scenario.ticks; t++) {
+		if (w.mode === MODE.mission && w.mission[MIS_OUTCOME] !== OUTCOME.active) {
+			break;
+		}
 		drive(w, cmd);
 		recorder.record(w.tick, cmd);
 		step(w, cmd);
 		clearEvents(w.events);
+		ranTicks++;
 	}
 	const tuning = tuningToObject(w.tuning);
 	const script = {
@@ -101,7 +156,7 @@ for (const scenario of SCENARIOS) {
 		mode: scenario.mode,
 		flags: scenario.flags,
 		tuning,
-		ticks: scenario.ticks,
+		ticks: ranTicks,
 		inputs: recorder.inputs,
 	};
 	const result = runReplay(script);
@@ -122,6 +177,6 @@ for (const scenario of SCENARIOS) {
 	);
 	writeFileSync(path, `${JSON.stringify(file)}\n`);
 	process.stdout.write(
-		`${scenario.name}: ${recorder.inputs.length} inputs · ${result.checkpoints.length} checkpoints · final ${result.final}\n`,
+		`${scenario.name}: ${ranTicks} ticks · ${recorder.inputs.length} inputs · ${result.checkpoints.length} checkpoints · final ${result.final}\n`,
 	);
 }

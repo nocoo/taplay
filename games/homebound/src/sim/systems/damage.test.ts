@@ -100,7 +100,8 @@ describe("hits, damage zones and nerve", () => {
 	test("near misses inside 16 m shake its nerve until it aborts", () => {
 		const w = createWorld(1);
 		const i = placeFighter(w);
-		const needed = Math.ceil((NERVE.start - NERVE.abortBelow) / NERVE.nearMiss);
+		const needed =
+			Math.floor((NERVE.start - NERVE.abortBelow) / NERVE.nearMiss) + 1;
 		const kinds: string[] = [];
 		for (let k = 0; k < needed; k++) kinds.push(...shoot(w, 12, 0));
 		expect(kinds).toEqual(["FighterAborted"]);

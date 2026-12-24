@@ -114,9 +114,25 @@ describe("mission director (5-phase arc)", () => {
 		expect(climbSpawns).toBe(0);
 		expect(bombSpawns).toBe(0);
 		expect(rtbSpawns).toBe(0);
-		expect(w.stats[STAT.spawned]).toBeGreaterThanOrEqual(10);
+		expect(w.stats[STAT.spawned]).toBeGreaterThanOrEqual(8);
 		expect(types.has(FIGHTER_TYPE.bf109)).toBe(true);
 		expect(types.has(FIGHTER_TYPE.fw190)).toBe(true);
-		expect(patterns.size).toBeGreaterThanOrEqual(4);
+		expect(patterns.size).toBeGreaterThanOrEqual(3);
+
+		// Across multiple seeds, mission director draws at least 5 of the 6 patterns
+		for (const seed of [43, 44, 45]) {
+			const w2 = createWorld(seed, { mode: MODE.mission });
+			for (let t = 0; t < SIM_HZ * (totalSeconds + 2); t++) {
+				if (w2.mission[MIS_OUTCOME] !== OUTCOME.active) break;
+				updateDirector(w2);
+				updateFighters(w2);
+				for (let i = 0; i < w2.fighters.alive.length; i++) {
+					if (w2.fighters.alive[i] === 1) patterns.add(w2.fighters.pattern[i]!);
+				}
+				clearEvents(w2.events);
+				w2.tick++;
+			}
+		}
+		expect(patterns.size).toBeGreaterThanOrEqual(5);
 	});
 });

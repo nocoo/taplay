@@ -4,6 +4,7 @@ import {
 	ZONE,
 	ZONE_COUNT,
 } from "../../content/fighters";
+import { PATTERNS } from "../../content/patterns";
 import { CAPACITY, GUN, NERVE } from "../../content/tunables";
 import { DESTROYED_BY_TOTAL, EV, emitEvent } from "../events";
 import { TUNE } from "../tuning";
@@ -61,6 +62,7 @@ function abortAttack(w: World, i: number): void {
 
 function shakeNerve(w: World, i: number, amount: number): void {
 	const f = w.fighters;
+	if (!PATTERNS[f.pattern[i]].canAbort) return;
 	f.nerve[i] -= amount;
 	if (f.nerve[i] < NERVE.abortBelow && isAttacking(f.state[i])) {
 		abortAttack(w, i);
@@ -200,7 +202,6 @@ export function resolveHits(w: World): void {
 				if ((near & (1 << fi)) === 0 || fi === bestF) continue;
 				if (collidable[fi] === 0) continue;
 				w.stats[STAT.nearMisses]++;
-				f.lastOpposedTick[fi] = w.tick + 1;
 				shakeNerve(w, fi, nearNerve);
 			}
 		}

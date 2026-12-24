@@ -1,8 +1,9 @@
 import { createCommand } from "../src/sim/commands";
+import { M1_DEFAULT_FLAGS, MODE } from "../src/sim/config";
 import { clearEvents } from "../src/sim/events";
 import { step } from "../src/sim/step";
 import { createWorld, STAT } from "../src/sim/world";
-import { createAimBot, SHARP_BOT } from "../test/bots/aim-bot";
+import { createAimBot, EXPERT_BOT } from "../test/bots/aim-bot";
 import { retainedObjectDelta, worstCaseScenario } from "./scenarios";
 
 const STEP_P99_BUDGET_MS = 0.25;
@@ -40,11 +41,11 @@ for (let i = 0; i < SAMPLES; i++) {
 	worst[i] = (Bun.nanoseconds() - t0) / 1e6;
 }
 
-const typical = new Float64Array(120 * 300);
+const typical = new Float64Array(120 * 360);
 {
-	const w = createWorld(7);
+	const w = createWorld(7, { mode: MODE.mission, flags: M1_DEFAULT_FLAGS });
 	const cmd = createCommand();
-	const bot = createAimBot(SHARP_BOT);
+	const bot = createAimBot(EXPERT_BOT);
 	for (let i = 0; i < typical.length; i++) {
 		bot.decide(w, cmd);
 		const t0 = Bun.nanoseconds();
@@ -53,7 +54,7 @@ const typical = new Float64Array(120 * 300);
 		clearEvents(w.events);
 	}
 	out(
-		`typical bot session: 300 s, kills ${w.stats[STAT.kills]}, shots ${w.stats[STAT.shots]}`,
+		`typical mission session: 360 s, kills ${w.stats[STAT.kills]}, shots ${w.stats[STAT.shots]}`,
 	);
 }
 
@@ -63,7 +64,7 @@ out(
 	`homebound bench:sim · bun ${Bun.version} · ${process.platform}/${process.arch}`,
 );
 out(
-	`worst case (16 fighters + 512 rounds, ${SAMPLES} steps): ${summarize(worst)}`,
+	`worst case (16 fighters + 512 rounds + enemy fire + callouts, ${SAMPLES} steps): ${summarize(worst)}`,
 );
 out(`typical session (${typical.length} steps): ${summarize(typical)}`);
 out(`live objects retained after ${ALLOC_STEPS} worst-case steps: ${retained}`);

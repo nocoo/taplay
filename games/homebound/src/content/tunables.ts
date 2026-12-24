@@ -71,12 +71,12 @@ export const SIGHT = {
 } as const;
 
 export const NERVE = {
-	start: 1,
+	start: 2.1,
 	nearMissRadius: 16,
 	nearMiss: 0.025,
-	hit: 0.15,
-	abortBelow: 0.3,
-	reattackMin: 0.6,
+	hit: 0.055,
+	abortBelow: 0.25,
+	reattackMin: 1.25,
 	reattackChance: 0.35,
 } as const;
 
@@ -117,35 +117,35 @@ export const MISSION_PHASE_NAMES = [
 
 export const MISSION = {
 	phaseSeconds: [30, 150, 40, 120, 20] as readonly number[],
-	ingressBudgetPerMin: 3.6,
-	egressBudgetPerMin: 4.5,
-	ingressInitialBudget: 2.4,
-	egressInitialBudget: 3.0,
+	ingressBudgetPerMin: 1.4,
+	egressBudgetPerMin: 1.9,
+	ingressInitialBudget: 1.15,
+	egressInitialBudget: 1.5,
 	ingressMaxThreats: 3,
 	egressMaxThreats: 4,
-	ingressFw190Chance: 0.25,
-	egressFw190Chance: 0.45,
+	ingressFw190Chance: 0.3,
+	egressFw190Chance: 0.5,
 	// Weights ordered by PATTERNS: [A1, A5, A2, A3, A4, A6].
 	ingressPatternWeights: [
-		0.18, 0.16, 0.14, 0.14, 0.26, 0.12,
+		0.22, 0.14, 0.17, 0.17, 0.2, 0.1,
 	] as readonly number[],
-	egressPatternWeights: [
-		0.26, 0.12, 0.22, 0.22, 0.1, 0.08,
-	] as readonly number[],
+	egressPatternWeights: [0.3, 0.1, 0.24, 0.24, 0.06, 0.06] as readonly number[],
 	firstWaveDelaySeconds: 2.5,
 	spawnGapSeconds: [1.5, 3.8] as readonly [number, number],
-	breatherSeconds: [6, 10] as readonly [number, number],
+	breatherSeconds: [8, 13] as readonly [number, number],
 	phaseEndCutoffSeconds: 12,
 	fw190CostMult: 1.25,
 } as const;
 
 export const ENEMY_FIRE = {
 	maxRange: 450,
-	minRange: 130,
+	minRange: 165,
 	coneDeg: 5,
 	tailAzDeg: 20,
 	tailElDeg: 28,
-	exposureRate: 0.27,
+	exposureRate: 0.23,
+	walkOnSeconds: 0.45,
+	opposedFactor: 0.36,
 	woundLight: 1,
 	woundHeavy: 2,
 	woundKia: 3,
@@ -154,7 +154,7 @@ export const ENEMY_FIRE = {
 	fireEventSeconds: 0.15,
 	nearMissEventSeconds: 0.35,
 	tailHitStep: 0.35,
-	opposedWindowSeconds: 1,
+	opposedWindowSeconds: 0.8,
 	minIncidentExposure: 0.08,
 	maxCracks: 24,
 } as const;

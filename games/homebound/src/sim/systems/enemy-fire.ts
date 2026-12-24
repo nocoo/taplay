@@ -31,6 +31,7 @@ const NEAR_MISS_TICKS = Math.max(
 	Math.round(ENEMY_FIRE.nearMissEventSeconds * SIM_HZ),
 );
 const OPPOSED_TICKS = Math.round(ENEMY_FIRE.opposedWindowSeconds * SIM_HZ);
+const WALK_ON_TICKS = Math.round(ENEMY_FIRE.walkOnSeconds * SIM_HZ);
 
 function resetFirePass(w: World, i: number): void {
 	const f = w.fighters;
@@ -157,14 +158,15 @@ export function updateEnemyFire(w: World): void {
 		if (r < f.minFireRange[i]) f.minFireRange[i] = r;
 		if (g.viewBlend[0] >= 0.5) f.hitCockpit[i] = 1;
 		const lastOpp = f.lastOpposedTick[i];
-		if (lastOpp === 0 || w.tick + 1 - lastOpp > OPPOSED_TICKS) {
-			f.unopposedTicks[i]++;
-		}
+		const opposed = lastOpp !== 0 && w.tick + 1 - lastOpp <= OPPOSED_TICKS;
+		if (!opposed) f.unopposedTicks[i]++;
 		if ((ft + i * 7) % NEAR_MISS_TICKS === 0) {
 			emitEvent(w.events, EV.NearMiss, w.tick, i, 0, px, py, pz, r);
 		}
+		if (ft < WALK_ON_TICKS) continue;
+		const mult = opposed ? ENEMY_FIRE.opposedFactor : 1;
 		const dExp =
-			ENEMY_FIRE.exposureRate * Math.sqrt(ENEMY_FIRE.maxRange / r) * DT;
+			ENEMY_FIRE.exposureRate * Math.sqrt(ENEMY_FIRE.maxRange / r) * mult * DT;
 		const exp = g.exposure[0] + dExp;
 		g.exposure[0] = exp;
 		f.exposureDealt[i] += dExp;
