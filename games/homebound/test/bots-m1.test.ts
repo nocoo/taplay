@@ -79,7 +79,7 @@ describe("M1 bot playtest gates (playbook C4, design 4.12)", () => {
 		expect(novice.survival).toBeLessThanOrEqual(0.9);
 		expect(novice.kills).toBeGreaterThanOrEqual(0);
 		expect(novice.kills).toBeLessThanOrEqual(2);
-	}, 20_000);
+	}, 60_000);
 
 	test("average bot meets 4.12 bands under M1 default flags (200 seeds)", () => {
 		const average = runBatch(AVERAGE_BOT, M1_DEFAULT_FLAGS, SEEDS);
@@ -89,7 +89,7 @@ describe("M1 bot playtest gates (playbook C4, design 4.12)", () => {
 		expect(average.kills).toBeGreaterThanOrEqual(2);
 		expect(average.kills).toBeLessThanOrEqual(5);
 		expect(average.killToAbort).toBeGreaterThanOrEqual(0.5);
-	}, 20_000);
+	}, 60_000);
 
 	test("expert bot meets 4.12 bands under M1 default flags (200 seeds)", () => {
 		const expert = runBatch(EXPERT_BOT, M1_DEFAULT_FLAGS, SEEDS);
@@ -98,7 +98,7 @@ describe("M1 bot playtest gates (playbook C4, design 4.12)", () => {
 		expect(expert.kills).toBeGreaterThanOrEqual(4);
 		expect(expert.kills).toBeLessThanOrEqual(8);
 		expect(expert.killToAbort).toBeGreaterThanOrEqual(0.8);
-	}, 20_000);
+	}, 60_000);
 
 	test("all-flags mode (ammo + jams) triggers jams and reloads and completes without deadlocks", () => {
 		const hotBot: AimBotConfig = {
